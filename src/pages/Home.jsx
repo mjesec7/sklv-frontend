@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Reveal from '../components/Reveal.jsx';
 import InquiryForm from '../components/InquiryForm.jsx';
+import BoldHero from '../components/BoldHero.jsx';
 import { useLang, localName } from '../lib/i18n.jsx';
 import { useAsync, usePageMeta } from '../lib/hooks.js';
 import { fetchCategories, fetchPortfolio } from '../lib/api.js';
@@ -49,8 +50,9 @@ export default function Home({ content }) {
 
   return (
     <main>
+      <BoldHero content={content} t={t} scrollTo={scrollTo} />
       {/* ============ 1 · HERO ============ */}
-      <section className="hero" id="top">
+      <section className="hero hero-legacy" aria-hidden="true">
         <div className="wrap hero-head">
           <Reveal className="hero-edition" delay="2" aria-hidden="true">
             <span>SKLV / 2026</span>

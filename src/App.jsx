@@ -6,6 +6,7 @@ import Home from './pages/Home.jsx';
 import Products from './pages/Products.jsx';
 import Work from './pages/Work.jsx';
 import { fetchContent } from './lib/api.js';
+import MotionController from './components/MotionController.jsx';
 
 export default function App() {
   const [content, setContent] = useState({});
@@ -24,6 +25,7 @@ export default function App() {
 
   return (
     <>
+      <MotionController routeKey={location.pathname} />
       <div className="scroll-progress" aria-hidden="true" />
       <Nav />
       <Routes>
