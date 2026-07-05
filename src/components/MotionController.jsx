@@ -32,13 +32,13 @@ export default function MotionController({ routeKey }) {
         });
 
         gsap.utils.toArray('.step > div').forEach((copy, index) => {
-          gsap.from(copy, { x: 50, opacity: 0, duration: 0.55, delay: (index % 2) * 0.05, ease: 'power3.out', scrollTrigger: { trigger: copy, start: 'top 88%', once: true } });
+          gsap.from(copy, { y: 24, opacity: 0, duration: 0.55, delay: (index % 2) * 0.05, ease: 'power3.out', scrollTrigger: { trigger: copy, start: 'top 88%', once: true } });
         });
         gsap.utils.toArray('.case-visual img').forEach(image => {
           gsap.fromTo(image, { yPercent: -5, scale: 1.12 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: image, start: 'top bottom', end: 'bottom top', scrub: 1 } });
         });
-        gsap.utils.toArray('.why-row p').forEach((copy, index) => {
-          gsap.from(copy, { x: index % 2 ? 70 : -70, duration: 0.65, ease: 'power3.out', scrollTrigger: { trigger: copy, start: 'top 90%', once: true } });
+        gsap.utils.toArray('.why-row p').forEach(copy => {
+          gsap.from(copy, { y: 26, opacity: 0, duration: 0.65, ease: 'power3.out', scrollTrigger: { trigger: copy, start: 'top 90%', once: true } });
         });
       });
 
