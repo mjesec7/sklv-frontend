@@ -14,6 +14,8 @@
   --burgundy: #721b2a;
   --burgundy-dark: #4b0d18;
   --burgundy-text: #651321;
+  --yellow: #f2dda0;
+  --yellow-deep: #d9bc67;
   --orange: var(--burgundy);
   --orange-dark: var(--burgundy-dark);
   --orange-text: var(--burgundy-text);
@@ -24,7 +26,7 @@
   --wine-deep: var(--orange-dark);
   --brown: var(--muted);
   --brown-soft: #85857f;
-  --gold: #d8b9a6;
+  --gold: var(--yellow);
   --cobalt: var(--orange);
   --cream: var(--paper);
   --cream-2: var(--paper-2);
@@ -395,8 +397,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--orange);
-  color: white;
+  background: var(--yellow);
+  color: var(--ink);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .06em;
