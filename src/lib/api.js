@@ -1,4 +1,8 @@
-const BASE = '/api';
+const configuredOrigin = String(import.meta.env.VITE_API_URL || '')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+const BASE = configuredOrigin ? `${configuredOrigin}/api` : '/api';
 
 async function getJSON(path, fallback) {
   try {
