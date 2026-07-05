@@ -1,0 +1,42 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<script defer src="./i18n.js"></script>
+</head>
+<body>
+<x-dc>
+<dc-import name="ProductPage" title="Food Packaging" tagline="Takeaway that travels — and represents." intro="Burger and meal boxes, soup and salad tubs, bowls and food cartons — grease-resistant, sturdy and fully branded for restaurants, delis and dark kitchens that care how their food arrives." hero-img="assets/salad-bowls.png" gallery="{{ gallery }}" formats="{{ formats }}" finishes="{{ finishes }}" hint-size="100%,100%"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:2000}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      gallery: [
+        { img: 'assets/burger-box.png', label: 'Burger & meal boxes' },
+        { img: 'assets/soup-tubs.png', label: 'Soup & deli tubs' },
+        { img: 'assets/salad-bowls.png', label: 'Salad bowls & lids' },
+        { img: 'assets/food-box.png', label: 'Food carton' },
+      ],
+      formats: [
+        { name: 'Burger & meal boxes', desc: 'Clamshell and tuck-top boxes in kraft or coated board.' },
+        { name: 'Soup & deli tubs', desc: 'Leak-resistant tubs with branded lids, 8–32oz.' },
+        { name: 'Salad bowls', desc: 'Round kraft bowls with clear or paper lids.' },
+        { name: 'Food cartons', desc: 'Noodle, fries and snack cartons, fully printed.' },
+        { name: 'Custom', desc: 'Bespoke structures, windows and grease barriers.' },
+      ],
+      finishes: [
+        { label: 'Kraft board', color: '#C9B79A' },
+        { label: 'White', color: '#F6F2EA' },
+        { label: 'Matte black', color: '#14110D' },
+        { label: 'Burgundy', color: '#6E1F2C' },
+        { label: 'Gold foil', color: 'linear-gradient(135deg,#C2A878,#9A7B45)' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

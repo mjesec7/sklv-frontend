@@ -1,0 +1,41 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<script defer src="./i18n.js"></script>
+</head>
+<body>
+<x-dc>
+<dc-import name="ProductPage" title="Amenities & Bath" tagline="The quiet luxury of a well-run room." intro="Bottle amenity sets, soaps, slippers, vanity and dental kits — amber and matte-black vessels with foil labels, designed and produced as a coordinated in-room collection." hero-img="assets/amenities-bottles.png" gallery="{{ gallery }}" formats="{{ formats }}" finishes="{{ finishes }}" hint-size="100%,100%"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:2000}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      gallery: [
+        { img: 'assets/amenity-kits.png', label: 'Boxed amenity kits' },
+        { img: 'assets/slippers.png', label: 'Embroidered slippers' },
+        { img: 'assets/tissue-box.png', label: 'Embossed tissue box' },
+      ],
+      formats: [
+        { name: 'Bottle set · 30–50ml', desc: 'Shampoo, conditioner, shower gel and body lotion.' },
+        { name: 'Pleated soap', desc: 'Wrapped bar soap with foil-stamped label.' },
+        { name: 'Slippers', desc: 'Embroidered closed-toe slippers in velour or waffle.' },
+        { name: 'Vanity & dental kits', desc: 'Boxed cotton, dental and shaving sets.' },
+        { name: 'Dispensers', desc: 'Refillable wall and counter dispensers, on request.' },
+      ],
+      finishes: [
+        { label: 'Amber glass', color: 'linear-gradient(135deg,#7A4A1E,#3A2410)' },
+        { label: 'Matte black', color: '#14110D' },
+        { label: 'White', color: '#F6F2EA' },
+        { label: 'Burgundy', color: '#6E1F2C' },
+        { label: 'Gold label', color: 'linear-gradient(135deg,#C2A878,#9A7B45)' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

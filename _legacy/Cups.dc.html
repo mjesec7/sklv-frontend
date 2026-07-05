@@ -1,0 +1,42 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<script defer src="./i18n.js"></script>
+</head>
+<body>
+<x-dc>
+<dc-import name="ProductPage" title="Cups & Drinkware" tagline="Branded to the rim — hot, cold and to-go." intro="Single and double-wall paper cups, ripple cups, cold PET cups, lids, sleeves and carriers — printed with your identity in foil, matte or full colour, made for cafés, bakeries and hotels." hero-img="assets/cup.png" gallery="{{ gallery }}" formats="{{ formats }}" finishes="{{ finishes }}" hint-size="100%,100%"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:2000}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      gallery: [
+        { img: 'assets/cafe-togo.png', label: 'Hot cups, carriers & sticks' },
+        { img: 'assets/cold-cups.png', label: 'Cold & PET cups with lids' },
+        { img: 'assets/cup-sizes.png', label: 'Full cup size range' },
+      ],
+      formats: [
+        { name: 'Single-wall · 8–16oz', desc: 'Everyday hot cups in your full brand artwork.' },
+        { name: 'Double-wall · 8–16oz', desc: 'Insulated, no sleeve needed — a premium feel in the hand.' },
+        { name: 'Ripple wall', desc: 'Textured kraft wall for extra grip on hot drinks.' },
+        { name: 'Cold & PET cups', desc: 'Clear and frosted cups for iced drinks and smoothies.' },
+        { name: 'Lids & sleeves', desc: 'Matching lids, sleeves and 2/4-cup carriers.' },
+        { name: 'Custom sizes', desc: 'Bespoke volumes, shapes and embossing on request.' },
+      ],
+      finishes: [
+        { label: 'Matte black', color: '#14110D' },
+        { label: 'Kraft', color: '#C9B79A' },
+        { label: 'White', color: '#F6F2EA' },
+        { label: 'Burgundy', color: '#6E1F2C' },
+        { label: 'Gold foil', color: 'linear-gradient(135deg,#C2A878,#9A7B45)' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

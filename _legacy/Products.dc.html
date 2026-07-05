@@ -1,0 +1,212 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<script defer src="./i18n.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: #F2ECE0; color: #14110D; font-family: "Hanken Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    ::selection { background: #6E1F2C; color: #EFE7D7; }
+  </style>
+</helmet>
+
+<div ref="{{ rootRef }}" style="position:relative; overflow-x:clip; width:100%;">
+  <div style="position:absolute; top:-160px; right:-180px; width:520px; height:520px; border-radius:50%; background:radial-gradient(circle, rgba(110,31,44,0.10), rgba(110,31,44,0) 66%); pointer-events:none; z-index:0;"></div>
+
+  <header ref="{{ headerRef }}" style="position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center; justify-content:space-between; gap:24px; padding:20px clamp(20px,5vw,72px); background:rgba(242,236,224,0.72); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid rgba(20,17,13,0); transition:padding .35s ease, box-shadow .35s ease, border-color .35s ease, background .35s ease;">
+    <a href="index.html" style="text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:25px; letter-spacing:0.34em; padding-left:0.34em;">SKLV</a>
+    <sc-if value="{{ desktopNav }}" hint-placeholder-val="{{ true }}">
+      <nav style="display:flex; align-items:center; gap:6px;">
+        <a href="index.html#services" style="padding:9px 14px; border-radius:8px; text-decoration:none; color:#3A332A; font-weight:500; font-size:14.5px; transition:color .2s ease, background .2s ease;" style-hover="{{ navLinkHover }}">Services</a>
+        <a href="index.html#work" style="padding:9px 14px; border-radius:8px; text-decoration:none; color:#3A332A; font-weight:500; font-size:14.5px; transition:color .2s ease, background .2s ease;" style-hover="{{ navLinkHover }}">Work</a>
+        <a href="Products.dc.html" style="padding:9px 14px; border-radius:8px; text-decoration:none; color:#6E1F2C; font-weight:600; font-size:14.5px;">Products</a>
+        <a href="index.html#production" style="padding:9px 14px; border-radius:8px; text-decoration:none; color:#3A332A; font-weight:500; font-size:14.5px; transition:color .2s ease, background .2s ease;" style-hover="{{ navLinkHover }}">Production</a>
+        <a href="index.html#contact" style="margin-left:8px; padding:11px 22px; border-radius:999px; background:#14110D; color:#EFE7D7; text-decoration:none; font-weight:600; font-size:14px; transition:transform .25s ease, box-shadow .25s ease, background .25s ease;" style-hover="{{ ctaHover }}">Start a project</a>
+      </nav>
+    </sc-if>
+    <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
+      <button type="button" aria-label="Open navigation" onClick="{{ toggleNav }}" style="display:grid; gap:5px; padding:11px; background:transparent; border:1px solid rgba(20,17,13,0.16); border-radius:12px; cursor:pointer;">
+        <span style="display:block; width:22px; height:2px; background:#14110D;"></span>
+        <span style="display:block; width:22px; height:2px; background:#14110D;"></span>
+        <span style="display:block; width:22px; height:2px; background:#14110D;"></span>
+      </button>
+    </sc-if>
+  </header>
+
+  <div ref="{{ drawerRef }}" style="position:fixed; top:0; right:0; bottom:0; width:min(82vw,340px); z-index:60; transform:translateX(105%); transition:transform .42s cubic-bezier(.16,.84,.44,1); background:#F7F2E9; box-shadow:-30px 0 80px rgba(20,17,13,0.18); padding:24px; display:flex; flex-direction:column; gap:6px;">
+    <button type="button" aria-label="Close navigation" onClick="{{ toggleNav }}" style="align-self:flex-end; width:40px; height:40px; border-radius:12px; border:1px solid rgba(20,17,13,0.14); background:transparent; cursor:pointer; font-size:20px; color:#14110D; margin-bottom:18px;">×</button>
+    <a href="index.html#services" style="padding:14px 12px; text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:24px; border-bottom:1px solid rgba(20,17,13,0.07);">Services</a>
+    <a href="index.html#work" style="padding:14px 12px; text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:24px; border-bottom:1px solid rgba(20,17,13,0.07);">Work</a>
+    <a href="Products.dc.html" style="padding:14px 12px; text-decoration:none; color:#6E1F2C; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:24px; border-bottom:1px solid rgba(20,17,13,0.07);">Products</a>
+    <a href="index.html#production" style="padding:14px 12px; text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:24px; border-bottom:1px solid rgba(20,17,13,0.07);">Production</a>
+    <a href="index.html#contact" style="margin-top:14px; padding:15px; text-align:center; border-radius:999px; background:#14110D; color:#EFE7D7; text-decoration:none; font-weight:600; font-size:16px;">Start a project</a>
+  </div>
+
+  <main data-screen-label="Products" style="position:relative; z-index:1;">
+    <section style="padding:clamp(124px,16vh,184px) clamp(20px,5vw,72px) clamp(40px,5vw,56px);">
+      <div style="max-width:1200px; margin:0 auto;">
+        <p data-reveal style="display:inline-flex; align-items:center; gap:10px; margin:0 0 22px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.28em; color:#6E1F2C;"><span style="display:inline-block; width:28px; height:1px; background:#6E1F2C;"></span>Products</p>
+        <h1 data-reveal data-reveal-delay="80" style="margin:0 0 22px; max-width:880px; font-family:'Cormorant Garamond',serif; font-weight:500; font-size:clamp(42px,6vw,76px); line-height:1.02; letter-spacing:-0.01em; color:#14110D;">Branded objects, made to your identity.</h1>
+        <p data-reveal data-reveal-delay="140" style="margin:0; max-width:560px; font-size:18px; line-height:1.64; color:#5A5043;">Everything we design can be produced. Choose a category to see formats, finishes and materials — or commission something custom.</p>
+      </div>
+    </section>
+
+    <section style="padding:0 clamp(20px,5vw,72px) clamp(56px,8vw,104px);">
+      <div style="max-width:1200px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px;">
+        <a data-reveal href="Cups.dc.html" style="text-decoration:none; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:18px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}">
+          <div style="overflow:hidden;"><img src="assets/cup.png" alt="Cups" loading="lazy" style="display:block; width:100%; height:auto;" /></div>
+          <div style="padding:22px 24px 26px;"><h3 style="margin:0 0 6px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:26px; color:#14110D;">Cups &amp; Drinkware</h3><p style="margin:0 0 12px; font-size:14.5px; line-height:1.55; color:#5A5043;">Hot, cold and to-go cups, lids and carriers.</p><span style="font-size:13.5px; font-weight:600; color:#6E1F2C;">View collection →</span></div>
+        </a>
+        <a data-reveal data-reveal-delay="100" href="Bags.dc.html" style="text-decoration:none; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:18px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}">
+          <div style="overflow:hidden;"><img src="assets/hero-bags.png" alt="Bags" loading="lazy" style="display:block; width:100%; height:auto;" /></div>
+          <div style="padding:22px 24px 26px;"><h3 style="margin:0 0 6px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:26px; color:#14110D;">Bags &amp; Carriers</h3><p style="margin:0 0 12px; font-size:14.5px; line-height:1.55; color:#5A5043;">Totes, shoppers, dust bags and gift bags.</p><span style="font-size:13.5px; font-weight:600; color:#6E1F2C;">View collection →</span></div>
+        </a>
+        <a data-reveal data-reveal-delay="200" href="Amenities.dc.html" style="text-decoration:none; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:18px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}">
+          <div style="overflow:hidden;"><img src="assets/amenities-bottles.png" alt="Amenities" loading="lazy" style="display:block; width:100%; height:auto;" /></div>
+          <div style="padding:22px 24px 26px;"><h3 style="margin:0 0 6px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:26px; color:#14110D;">Amenities &amp; Bath</h3><p style="margin:0 0 12px; font-size:14.5px; line-height:1.55; color:#5A5043;">Bottle sets, soaps, slippers and kits.</p><span style="font-size:13.5px; font-weight:600; color:#6E1F2C;">View collection →</span></div>
+        </a>
+        <a data-reveal href="GuestEssentials.dc.html" style="text-decoration:none; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:18px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}">
+          <div style="overflow:hidden;"><img src="assets/stationery.png" alt="Guest essentials" loading="lazy" style="display:block; width:100%; height:auto;" /></div>
+          <div style="padding:22px 24px 26px;"><h3 style="margin:0 0 6px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:26px; color:#14110D;">Guest Essentials</h3><p style="margin:0 0 12px; font-size:14.5px; line-height:1.55; color:#5A5043;">Stationery, keycards, fobs and sundries.</p><span style="font-size:13.5px; font-weight:600; color:#6E1F2C;">View collection →</span></div>
+        </a>
+        <a data-reveal data-reveal-delay="100" href="FoodPackaging.dc.html" style="text-decoration:none; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:18px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}">
+          <div style="overflow:hidden;"><img src="assets/salad-bowls.png" alt="Food packaging" loading="lazy" style="display:block; width:100%; height:auto;" /></div>
+          <div style="padding:22px 24px 26px;"><h3 style="margin:0 0 6px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:26px; color:#14110D;">Food Packaging</h3><p style="margin:0 0 12px; font-size:14.5px; line-height:1.55; color:#5A5043;">Boxes, tubs, bowls and cartons for takeaway.</p><span style="font-size:13.5px; font-weight:600; color:#6E1F2C;">View collection →</span></div>
+        </a>
+        <a data-reveal data-reveal-delay="200" href="CoffeeBakery.dc.html" style="text-decoration:none; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:18px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}">
+          <div style="overflow:hidden;"><img src="assets/bean-bags.png" alt="Coffee and bakery" loading="lazy" style="display:block; width:100%; height:auto;" /></div>
+          <div style="padding:22px 24px 26px;"><h3 style="margin:0 0 6px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:26px; color:#14110D;">Coffee &amp; Bakery</h3><p style="margin:0 0 12px; font-size:14.5px; line-height:1.55; color:#5A5043;">Bean bags, pastry boxes, pouches and labels.</p><span style="font-size:13.5px; font-weight:600; color:#6E1F2C;">View collection →</span></div>
+        </a>
+      </div>
+    </section>
+
+    <section style="padding:0 clamp(20px,5vw,72px) clamp(56px,7vw,88px);">
+      <div data-reveal style="max-width:1200px; margin:0 auto; position:relative; overflow:hidden; border-radius:26px; background:#5E1A28; background-image:radial-gradient(circle at 16% 18%, rgba(194,168,120,0.22), transparent 46%); padding:clamp(44px,6vw,72px) clamp(28px,5vw,64px); display:flex; flex-wrap:wrap; gap:28px; align-items:center; justify-content:space-between;">
+        <div style="flex:1 1 440px; min-width:280px;"><p style="margin:0 0 14px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.26em; color:#C2A878;">Don't see it?</p><h2 style="margin:0; font-family:'Cormorant Garamond',serif; font-weight:500; font-size:clamp(28px,3.6vw,44px); line-height:1.06; color:#F3ECDD;">If it can be branded and made, we can produce it.</h2></div>
+        <a href="index.html#contact" style="padding:17px 34px; border-radius:999px; background:#EFE7D7; color:#5E1A28; text-decoration:none; font-weight:700; font-size:16px; white-space:nowrap; transition:transform .25s ease, box-shadow .25s ease;" style-hover="{{ lightHover }}">Commission custom</a>
+      </div>
+    </section>
+
+    <footer style="padding:clamp(40px,5vw,64px) clamp(20px,5vw,72px) 44px; border-top:1px solid #DED2BC;">
+      <div style="max-width:1200px; margin:0 auto; display:flex; flex-wrap:wrap; gap:32px; justify-content:space-between; align-items:center;">
+        <a href="index.html" style="text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:22px; letter-spacing:0.32em; padding-left:0.32em;">SKLV</a>
+        <span style="font-size:13.5px; color:#A89A84;">© 2026 SKLV — Branding, packaging &amp; production studio.</span>
+      </div>
+    </footer>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:1500}}">
+class Component extends DCLogic {
+  rootRef = React.createRef();
+  headerRef = React.createRef();
+  drawerRef = React.createRef();
+  state = { isMobile: false, navOpen: false };
+
+  navLinkHover = { color: '#6E1F2C', background: 'rgba(110,31,44,0.10)' };
+  ctaHover = { transform: 'translateY(-2px)', boxShadow: '0 16px 36px rgba(20,17,13,0.32)', background: '#241f17' };
+  tileHover = { transform: 'translateY(-5px)', boxShadow: '0 26px 54px rgba(20,17,13,0.16)' };
+  lightHover = { transform: 'translateY(-2px)', boxShadow: '0 16px 34px rgba(0,0,0,0.32)' };
+
+  componentDidMount() {
+    this.updateMobile();
+    requestAnimationFrame(() => this.updateMobile());
+    this._onResize = () => this.updateMobile();
+    window.addEventListener('resize', this._onResize, { passive: true });
+    if ('ResizeObserver' in window) {
+      this._ro = new ResizeObserver(() => this.updateMobile());
+      this._ro.observe(this.rootRef.current);
+    }
+    const root = this.rootRef.current;
+    this._onScroll = () => {
+      const y = window.scrollY || 0;
+      const h = this.headerRef.current;
+      if (h) {
+        if (y > 18) {
+          h.style.padding = '13px clamp(20px,5vw,72px)';
+          h.style.background = 'rgba(244,239,229,0.92)';
+          h.style.boxShadow = '0 10px 30px rgba(20,17,13,0.07)';
+          h.style.borderBottomColor = 'rgba(20,17,13,0.08)';
+        } else {
+          h.style.padding = '20px clamp(20px,5vw,72px)';
+          h.style.background = 'rgba(242,236,224,0.72)';
+          h.style.boxShadow = 'none';
+          h.style.borderBottomColor = 'rgba(20,17,13,0)';
+        }
+      }
+      if (this._checkReveals) this._checkReveals();
+    };
+    window.addEventListener('scroll', this._onScroll, { passive: true });
+    this._onScroll();
+
+    const items = Array.from(root.querySelectorAll('[data-reveal]'));
+    items.forEach((el) => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(30px)';
+      el.style.transition = 'opacity .9s cubic-bezier(.16,.84,.44,1), transform .9s cubic-bezier(.16,.84,.44,1)';
+      const d = el.getAttribute('data-reveal-delay');
+      if (d) el.style.transitionDelay = d + 'ms';
+    });
+    this._pending = items.slice();
+    this._reveal = (el) => { el.style.opacity = '1'; el.style.transform = 'none'; };
+    this._checkReveals = () => {
+      const vh = window.innerHeight || 800;
+      this._pending = this._pending.filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.top < vh * 0.92 && r.bottom > 0) { this._reveal(el); return false; }
+        return true;
+      });
+    };
+    requestAnimationFrame(() => this._checkReveals());
+    this._fallback = setTimeout(() => { this._pending.forEach((el) => this._reveal(el)); this._pending = []; }, 1200);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('resize', this._onResize);
+    window.removeEventListener('scroll', this._onScroll);
+    if (this._ro) this._ro.disconnect();
+    if (this._fallback) clearTimeout(this._fallback);
+  }
+
+  updateMobile() {
+    const w = (this.rootRef.current && this.rootRef.current.clientWidth) || 0;
+    if (!w) return;
+    const m = w < 820;
+    if (m !== this.state.isMobile) this.setState({ isMobile: m });
+  }
+
+  toggleNav = () => {
+    this.setState((s) => ({ navOpen: !s.navOpen }), () => {
+      const d = this.drawerRef.current;
+      if (d) d.style.transform = this.state.navOpen ? 'translateX(0)' : 'translateX(105%)';
+    });
+  };
+
+  renderVals() {
+    return {
+      rootRef: this.rootRef,
+      headerRef: this.headerRef,
+      drawerRef: this.drawerRef,
+      isMobile: this.state.isMobile,
+      desktopNav: !this.state.isMobile,
+      toggleNav: this.toggleNav,
+      navLinkHover: this.navLinkHover,
+      ctaHover: this.ctaHover,
+      tileHover: this.tileHover,
+      lightHover: this.lightHover,
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<script defer src="./i18n.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: #F2ECE0; color: #14110D; font-family: "Hanken Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+    ::selection { background: #14110D; color: #C2A878; }
+    @keyframes sklv-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    @keyframes sklv-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  </style>
+</helmet>
+
+<div ref="{{ rootRef }}" style="position:relative; overflow-x:clip; width:100%;">
+
+  <div ref="{{ progressRef }}" style="position:fixed; top:0; left:0; height:3px; z-index:70; background:linear-gradient(90deg,#6E1F2C,#C2A878); width:0%;"></div>
+
+  <div data-parallax="0.06" style="position:absolute; top:-160px; right:-180px; width:540px; height:540px; border-radius:50%; background:radial-gradient(circle, rgba(176,141,87,0.16), rgba(176,141,87,0) 66%); pointer-events:none; z-index:0;"></div>
+
+  <header ref="{{ headerRef }}" style="position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center; justify-content:space-between; gap:24px; padding:20px clamp(20px,5vw,72px); background:rgba(242,236,224,0.72); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid rgba(20,17,13,0); transition:padding .35s ease, box-shadow .35s ease, border-color .35s ease, background .35s ease;">
+    <a href="#top" data-target="top" onClick="{{ onNavClick }}" style="text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:25px; letter-spacing:0.34em; padding-left:0.34em;">SKLV</a>
+
+    <sc-if value="{{ desktopNav }}" hint-placeholder-val="{{ true }}">
+      <nav style="display:flex; align-items:center; gap:6px;">
+        <a href="#studio" data-target="studio" onClick="{{ onNavClick }}" style="padding:9px 14px; border-radius:8px; text-decoration:none; color:#3A332A; font-weight:500; font-size:14.5px; letter-spacing:0.02em; transition:color .2s ease, background .2s ease;" style-hover="{{ navLinkHover }}">Studio</a>
+        <a href="#services" data-target="services" onClick="{{ onNavClick }}" style="padding:9px 14px; border-radius:8px; text-decoration:none; color:#3A332A; font-weight:500; font-size:14.5px; letter-spacing:0.02em; transition:color .2s ease, background .2s ease;" style-hover="{{ navLinkHover }}">Services</a>
+        <a href="#work" data-target="work" onClick="{{ onNavClick }}" style="padding:9px 14px; border-radius:8px; text-decoration:none; color:#3A332A; font-weight:500; font-size:14.5px; letter-spacing:0.02em; transition:color .2s ease, background .2s ease;" style-hover="{{ navLinkHover }}">Work</a>
+        <a href="Products.dc.html" style="padding:9px 14px; border-radius:8px; text-decoration:none; color:#3A332A; font-weight:500; font-size:14.5px; letter-spacing:0.02em; transition:color .2s ease, background .2s ease;" style-hover="{{ navLinkHover }}">Products</a>
+        <a href="#production" data-target="production" onClick="{{ onNavClick }}" style="padding:9px 14px; border-radius:8px; text-decoration:none; color:#3A332A; font-weight:500; font-size:14.5px; letter-spacing:0.02em; transition:color .2s ease, background .2s ease;" style-hover="{{ navLinkHover }}">Production</a>
+        <a href="#contact" data-target="contact" onClick="{{ onNavClick }}" style="margin-left:8px; padding:11px 22px; border-radius:999px; background:#14110D; color:#EFE7D7; text-decoration:none; font-weight:600; font-size:14px; letter-spacing:0.03em; white-space:nowrap; transition:transform .25s ease, box-shadow .25s ease, background .25s ease;" style-hover="{{ ctaHover }}">Start a project</a>
+      </nav>
+    </sc-if>
+
+    <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
+      <button type="button" aria-label="Open navigation" onClick="{{ toggleNav }}" style="display:grid; gap:5px; padding:11px; background:transparent; border:1px solid rgba(20,17,13,0.16); border-radius:12px; cursor:pointer;">
+        <span style="display:block; width:22px; height:2px; background:#14110D;"></span>
+        <span style="display:block; width:22px; height:2px; background:#14110D;"></span>
+        <span style="display:block; width:22px; height:2px; background:#14110D;"></span>
+      </button>
+    </sc-if>
+  </header>
+
+  <div ref="{{ drawerRef }}" style="position:fixed; top:0; right:0; bottom:0; width:min(82vw,340px); z-index:60; transform:translateX(105%); transition:transform .42s cubic-bezier(.16,.84,.44,1); background:#F7F2E9; box-shadow:-30px 0 80px rgba(20,17,13,0.18); padding:24px; display:flex; flex-direction:column; gap:6px;">
+    <button type="button" aria-label="Close navigation" onClick="{{ toggleNav }}" style="align-self:flex-end; width:40px; height:40px; border-radius:12px; border:1px solid rgba(20,17,13,0.14); background:transparent; cursor:pointer; font-size:20px; color:#14110D; margin-bottom:18px;">×</button>
+    <a href="#studio" data-target="studio" onClick="{{ onNavClick }}" style="padding:14px 12px; text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:24px; border-bottom:1px solid rgba(20,17,13,0.07);">Studio</a>
+    <a href="#services" data-target="services" onClick="{{ onNavClick }}" style="padding:14px 12px; text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:24px; border-bottom:1px solid rgba(20,17,13,0.07);">Services</a>
+    <a href="#work" data-target="work" onClick="{{ onNavClick }}" style="padding:14px 12px; text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:24px; border-bottom:1px solid rgba(20,17,13,0.07);">Work</a>
+    <a href="Products.dc.html" style="padding:14px 12px; text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:24px; border-bottom:1px solid rgba(20,17,13,0.07);">Products</a>
+    <a href="#production" data-target="production" onClick="{{ onNavClick }}" style="padding:14px 12px; text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:24px; border-bottom:1px solid rgba(20,17,13,0.07);">Production</a>
+    <a href="#contact" data-target="contact" onClick="{{ onNavClick }}" style="margin-top:14px; padding:15px; text-align:center; border-radius:999px; background:#14110D; color:#EFE7D7; text-decoration:none; font-weight:600; font-size:16px;">Start a project</a>
+  </div>
+
+  <main data-screen-label="Home" style="position:relative; z-index:1;">
+
+    <!-- HERO -->
+    <section id="top" style="padding:clamp(124px,16vh,184px) clamp(20px,5vw,72px) clamp(56px,8vw,96px);">
+      <div style="max-width:1200px; margin:0 auto; display:flex; flex-wrap:wrap; gap:clamp(40px,5vw,72px); align-items:center;">
+        <div style="flex:1 1 440px; min-width:300px;">
+          <p data-reveal style="display:inline-flex; align-items:center; gap:10px; margin:0 0 26px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.28em; color:#6E1F2C;"><span style="display:inline-block; width:28px; height:1px; background:#6E1F2C;"></span>Branding &amp; packaging studio</p>
+          <h1 data-reveal data-reveal-delay="80" style="margin:0 0 28px; font-family:'Cormorant Garamond',serif; font-weight:500; font-size:clamp(44px,6.6vw,82px); line-height:1.02; letter-spacing:-0.01em; color:#14110D;">We design brands — and produce the objects that carry them.</h1>
+          <p data-reveal data-reveal-delay="160" style="margin:0 0 36px; max-width:520px; font-size:clamp(17px,1.6vw,19px); line-height:1.64; color:#5A5043;">SKLV builds complete visual identities for cafés, restaurants, hotels, bakeries and retail — then turns them into real, beautifully made products through our own production line in China.</p>
+          <div data-reveal data-reveal-delay="240" style="display:flex; flex-wrap:wrap; gap:14px;">
+            <a href="#contact" data-target="contact" onClick="{{ onNavClick }}" style="padding:16px 30px; border-radius:999px; background:#14110D; color:#EFE7D7; text-decoration:none; font-weight:600; font-size:15.5px; letter-spacing:0.02em; transition:transform .25s ease, box-shadow .25s ease, background .25s ease;" style-hover="{{ ctaHover }}">Start a project</a>
+            <a href="#work" data-target="work" onClick="{{ onNavClick }}" style="padding:16px 30px; border-radius:999px; background:transparent; color:#14110D; text-decoration:none; font-weight:600; font-size:15.5px; border:1.5px solid rgba(20,17,13,0.22); transition:background .25s ease, color .25s ease, border-color .25s ease;" style-hover="{{ ghostHover }}">View our work</a>
+          </div>
+        </div>
+        <div data-reveal="right" data-reveal-delay="180" style="flex:1 1 400px; min-width:300px;">
+          <div data-parallax="-0.03" style="position:relative; border-radius:18px; overflow:hidden; background:#FAF6EE; border:1px solid #E2D6C0; box-shadow:0 36px 80px rgba(20,17,13,0.16); animation:sklv-float 7s ease-in-out infinite;">
+            <img src="assets/hero-bags.png" alt="SKLV branded tote bag and dust pouch" loading="eager" style="display:block; width:100%; height:auto;" />
+            <span style="position:absolute; left:18px; bottom:16px; font-size:12px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:#9A7B45; background:rgba(250,246,238,0.86); padding:6px 12px; border-radius:999px; backdrop-filter:blur(6px);">Hotels &amp; Resorts — identity to object</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENTS MARQUEE -->
+    <section id="studio" style="padding:6px 0 clamp(48px,7vw,80px);">
+      <p data-reveal style="text-align:center; margin:0 0 24px; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:0.26em; color:#A89A84;">We craft brands for</p>
+      <div style="overflow:hidden; -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);">
+        <div style="display:flex; width:max-content; gap:20px; animation:sklv-marquee 32s linear infinite;">
+          <span style="display:inline-flex; align-items:center; gap:20px; padding-right:20px; font-family:'Cormorant Garamond',serif; font-size:clamp(22px,2.8vw,34px); font-weight:500; color:#2E2820;">Cafés<span style="color:#B08D57;">◆</span>Restaurants<span style="color:#B08D57;">◆</span>Hotels<span style="color:#B08D57;">◆</span>Bakeries<span style="color:#B08D57;">◆</span>Retail<span style="color:#B08D57;">◆</span>Corporate<span style="color:#B08D57;">◆</span></span>
+          <span style="display:inline-flex; align-items:center; gap:20px; padding-right:20px; font-family:'Cormorant Garamond',serif; font-size:clamp(22px,2.8vw,34px); font-weight:500; color:#2E2820;" aria-hidden="true">Cafés<span style="color:#B08D57;">◆</span>Restaurants<span style="color:#B08D57;">◆</span>Hotels<span style="color:#B08D57;">◆</span>Bakeries<span style="color:#B08D57;">◆</span>Retail<span style="color:#B08D57;">◆</span>Corporate<span style="color:#B08D57;">◆</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVICES -->
+    <section id="services" style="padding:clamp(56px,8vw,104px) clamp(20px,5vw,72px);">
+      <div style="max-width:1200px; margin:0 auto;">
+        <div style="display:flex; flex-wrap:wrap; gap:24px; align-items:flex-end; justify-content:space-between; margin-bottom:clamp(36px,5vw,56px);">
+          <div style="max-width:640px;">
+            <p data-reveal style="display:inline-flex; align-items:center; gap:10px; margin:0 0 20px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.28em; color:#6E1F2C;"><span style="display:inline-block; width:28px; height:1px; background:#6E1F2C;"></span>What we do</p>
+            <h2 data-reveal data-reveal-delay="80" style="margin:0; font-family:'Cormorant Garamond',serif; font-weight:500; font-size:clamp(30px,4.4vw,52px); line-height:1.06; letter-spacing:-0.01em; color:#14110D; text-wrap:balance;">A studio for the whole brand — on screen, on paper, and in the hand.</h2>
+          </div>
+          <p data-reveal data-reveal-delay="140" style="margin:0; max-width:340px; font-size:16px; line-height:1.6; color:#5A5043;">From the first identity sketch to the finished, branded object delivered to your door.</p>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px;">
+          <article data-reveal style="background:#FAF6EE; border:1px solid #E6DAC5; border-radius:18px; padding:30px 28px; transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease;" style-hover="{{ cardHover }}">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:17px; color:#B08D57; margin-bottom:36px;">01</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:25px; line-height:1.15; color:#14110D;">Brand identity &amp; visual systems</h3>
+            <p style="margin:0; font-size:15px; line-height:1.6; color:#5A5043;">Positioning, naming direction, colour, type and the full visual language your brand lives in.</p>
+          </article>
+          <article data-reveal data-reveal-delay="100" style="background:#FAF6EE; border:1px solid #E6DAC5; border-radius:18px; padding:30px 28px; transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease;" style-hover="{{ cardHover }}">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:17px; color:#B08D57; margin-bottom:36px;">02</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:25px; line-height:1.15; color:#14110D;">Logo &amp; brand guidelines</h3>
+            <p style="margin:0; font-size:15px; line-height:1.6; color:#5A5043;">Logo systems and a clear guideline document so your brand stays consistent everywhere it appears.</p>
+          </article>
+          <article data-reveal data-reveal-delay="200" style="background:#FAF6EE; border:1px solid #E6DAC5; border-radius:18px; padding:30px 28px; transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease;" style-hover="{{ cardHover }}">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:17px; color:#B08D57; margin-bottom:36px;">03</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:25px; line-height:1.15; color:#14110D;">Packaging design</h3>
+            <p style="margin:0; font-size:15px; line-height:1.6; color:#5A5043;">Structural and surface packaging design — considered, production-ready, and made to be opened.</p>
+          </article>
+          <article data-reveal style="background:#FAF6EE; border:1px solid #E6DAC5; border-radius:18px; padding:30px 28px; transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease;" style-hover="{{ cardHover }}">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:17px; color:#B08D57; margin-bottom:36px;">04</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:25px; line-height:1.15; color:#14110D;">Printed cups, bags, boxes &amp; labels</h3>
+            <p style="margin:0; font-size:15px; line-height:1.6; color:#5A5043;">Custom-printed cups, bags, boxes, containers and labels — your identity on every touchpoint.</p>
+          </article>
+          <article data-reveal data-reveal-delay="100" style="background:#FAF6EE; border:1px solid #E6DAC5; border-radius:18px; padding:30px 28px; transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease;" style-hover="{{ cardHover }}">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:17px; color:#B08D57; margin-bottom:36px;">05</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:25px; line-height:1.15; color:#14110D;">Hotel &amp; HoReCa materials</h3>
+            <p style="margin:0; font-size:15px; line-height:1.6; color:#5A5043;">Amenities, stationery, keycards, slippers and the full set of branded items that fill a guest's stay.</p>
+          </article>
+          <article data-reveal data-reveal-delay="200" style="background:#14110D; border:1px solid #14110D; border-radius:18px; padding:30px 28px; transition:transform .35s ease, box-shadow .35s ease;" style-hover="{{ darkCardHover }}">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:17px; color:#C2A878; margin-bottom:36px;">06</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:25px; line-height:1.15; color:#F3ECDD;">Production &amp; sourcing from China</h3>
+            <p style="margin:0; font-size:15px; line-height:1.6; color:rgba(243,236,221,0.74);">Manufacturing through vetted partners, with supplier communication, quality control and delivery handled for you.</p>
+          </article>
+          <article data-reveal data-reveal-delay="300" style="background:#FAF6EE; border:1px solid #E6DAC5; border-radius:18px; padding:30px 28px; transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease;" style-hover="{{ cardHover }}">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:17px; color:#B08D57; margin-bottom:36px;">07</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:25px; line-height:1.15; color:#14110D;">Website &amp; digital presence</h3>
+            <p style="margin:0; font-size:15px; line-height:1.6; color:#5A5043;">Brand-led websites, online menus and booking pages — the digital home of the identity we design.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- HORIZONTAL PINNED SHOWCASE -->
+    <section ref="{{ pinRef }}" style="position:relative; height:420vh; background:#14110D;">
+      <div style="position:sticky; top:0; height:100vh; overflow:hidden; display:flex; flex-direction:column; justify-content:center;">
+        <div style="padding:0 clamp(20px,5vw,72px); margin-bottom:28px; display:flex; align-items:flex-end; justify-content:space-between; gap:20px;">
+          <div>
+            <p style="display:inline-flex; align-items:center; gap:10px; margin:0 0 14px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.28em; color:#C2A878;"><span style="display:inline-block; width:28px; height:1px; background:#C2A878;"></span>The catalogue</p>
+            <h2 style="margin:0; font-family:'Cormorant Garamond',serif; font-weight:500; font-size:clamp(28px,4vw,52px); line-height:1.04; color:#F3ECDD;">Scroll through what we make.</h2>
+          </div>
+          <span style="display:none; align-items:center; gap:8px; font-size:12.5px; letter-spacing:0.06em; color:rgba(243,236,221,0.6); white-space:nowrap;" data-hint-desktop>Scroll ↓ to move →</span>
+        </div>
+        <div style="overflow:hidden; width:100%;">
+          <div ref="{{ trackRef }}" style="display:flex; gap:24px; padding:0 clamp(20px,5vw,72px); width:max-content; will-change:transform;">
+            <figure style="flex:0 0 auto; width:min(78vw,420px); margin:0;"><div style="border-radius:18px; overflow:hidden; background:#FAF6EE; border:1px solid #2A241C;"><img src="assets/cafe-togo.png" alt="Café to-go cups" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="margin-top:14px; font-size:13.5px; letter-spacing:0.04em; color:rgba(243,236,221,0.74);"><span style="color:#C2A878; font-weight:600;">01 —</span> Café to-go cups &amp; carriers</figcaption></figure>
+            <figure style="flex:0 0 auto; width:min(78vw,420px); margin:0;"><div style="border-radius:18px; overflow:hidden; background:#FAF6EE; border:1px solid #2A241C;"><img src="assets/bean-bags.png" alt="Coffee bean bags" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="margin-top:14px; font-size:13.5px; letter-spacing:0.04em; color:rgba(243,236,221,0.74);"><span style="color:#C2A878; font-weight:600;">02 —</span> Coffee bean bags</figcaption></figure>
+            <figure style="flex:0 0 auto; width:min(78vw,420px); margin:0;"><div style="border-radius:18px; overflow:hidden; background:#FAF6EE; border:1px solid #2A241C;"><img src="assets/bakery-boxes.png" alt="Bakery boxes" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="margin-top:14px; font-size:13.5px; letter-spacing:0.04em; color:rgba(243,236,221,0.74);"><span style="color:#C2A878; font-weight:600;">03 —</span> Bakery &amp; pastry boxes</figcaption></figure>
+            <figure style="flex:0 0 auto; width:min(78vw,420px); margin:0;"><div style="border-radius:18px; overflow:hidden; background:#FAF6EE; border:1px solid #2A241C;"><img src="assets/salad-bowls.png" alt="Salad bowls" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="margin-top:14px; font-size:13.5px; letter-spacing:0.04em; color:rgba(243,236,221,0.74);"><span style="color:#C2A878; font-weight:600;">04 —</span> Salad bowls &amp; tubs</figcaption></figure>
+            <figure style="flex:0 0 auto; width:min(78vw,420px); margin:0;"><div style="border-radius:18px; overflow:hidden; background:#FAF6EE; border:1px solid #2A241C;"><img src="assets/burger-box.png" alt="Burger boxes" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="margin-top:14px; font-size:13.5px; letter-spacing:0.04em; color:rgba(243,236,221,0.74);"><span style="color:#C2A878; font-weight:600;">05 —</span> Burger &amp; meal boxes</figcaption></figure>
+            <figure style="flex:0 0 auto; width:min(78vw,420px); margin:0;"><div style="border-radius:18px; overflow:hidden; background:#FAF6EE; border:1px solid #2A241C;"><img src="assets/cold-cups.png" alt="Cold cups" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="margin-top:14px; font-size:13.5px; letter-spacing:0.04em; color:rgba(243,236,221,0.74);"><span style="color:#C2A878; font-weight:600;">06 —</span> Cold &amp; PET cups</figcaption></figure>
+            <figure style="flex:0 0 auto; width:min(78vw,420px); margin:0;"><div style="border-radius:18px; overflow:hidden; background:#FAF6EE; border:1px solid #2A241C;"><img src="assets/paper-bags.png" alt="Paper bags" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="margin-top:14px; font-size:13.5px; letter-spacing:0.04em; color:rgba(243,236,221,0.74);"><span style="color:#C2A878; font-weight:600;">07 —</span> Kraft paper bags</figcaption></figure>
+            <figure style="flex:0 0 auto; width:min(78vw,420px); margin:0;"><div style="border-radius:18px; overflow:hidden; background:#FAF6EE; border:1px solid #2A241C;"><img src="assets/amenities-bottles.png" alt="Amenity bottles" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="margin-top:14px; font-size:13.5px; letter-spacing:0.04em; color:rgba(243,236,221,0.74);"><span style="color:#C2A878; font-weight:600;">08 —</span> Amenity bottle sets</figcaption></figure>
+            <figure style="flex:0 0 auto; width:min(78vw,420px); margin:0;"><div style="border-radius:18px; overflow:hidden; background:#FAF6EE; border:1px solid #2A241C;"><img src="assets/door-hangers.png" alt="Door hangers" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="margin-top:14px; font-size:13.5px; letter-spacing:0.04em; color:rgba(243,236,221,0.74);"><span style="color:#C2A878; font-weight:600;">09 —</span> Door hangers &amp; sundries</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORK GALLERY -->
+    <section id="work" style="padding:clamp(56px,8vw,104px) clamp(20px,5vw,72px); background:#EAE2D3; border-top:1px solid #DED2BC; border-bottom:1px solid #DED2BC;">
+      <div style="max-width:1200px; margin:0 auto;">
+        <div style="margin-bottom:clamp(36px,5vw,56px); max-width:640px;">
+          <p data-reveal style="display:inline-flex; align-items:center; gap:10px; margin:0 0 20px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.28em; color:#6E1F2C;"><span style="display:inline-block; width:28px; height:1px; background:#6E1F2C;"></span>Selected work</p>
+          <h2 data-reveal data-reveal-delay="80" style="margin:0; font-family:'Cormorant Garamond',serif; font-weight:500; font-size:clamp(30px,4.4vw,52px); line-height:1.06; letter-spacing:-0.01em; color:#14110D; text-wrap:balance;">A complete identity, produced down to the smallest detail.</h2>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px;">
+          <figure data-reveal style="margin:0; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:16px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}"><div style="overflow:hidden;"><img src="assets/amenity-kits.png" alt="SKLV amenity kit packaging" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="padding:16px 18px; font-size:13.5px; letter-spacing:0.04em; color:#5A5043;"><span style="color:#9A7B45; font-weight:600;">01 —</span> Amenity kit packaging</figcaption></figure>
+          <figure data-reveal data-reveal-delay="80" style="margin:0; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:16px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}"><div style="overflow:hidden;"><img src="assets/amenities-bottles.png" alt="SKLV amenity bottle system" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="padding:16px 18px; font-size:13.5px; letter-spacing:0.04em; color:#5A5043;"><span style="color:#9A7B45; font-weight:600;">02 —</span> Amenity bottle system</figcaption></figure>
+          <figure data-reveal data-reveal-delay="160" style="margin:0; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:16px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}"><div style="overflow:hidden;"><img src="assets/stationery.png" alt="SKLV guest stationery suite" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="padding:16px 18px; font-size:13.5px; letter-spacing:0.04em; color:#5A5043;"><span style="color:#9A7B45; font-weight:600;">03 —</span> Guest stationery suite</figcaption></figure>
+          <figure data-reveal style="margin:0; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:16px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}"><div style="overflow:hidden;"><img src="assets/cup.png" alt="SKLV gold-foil coffee cup" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="padding:16px 18px; font-size:13.5px; letter-spacing:0.04em; color:#5A5043;"><span style="color:#9A7B45; font-weight:600;">04 —</span> Gold-foil coffee cup</figcaption></figure>
+          <figure data-reveal data-reveal-delay="80" style="margin:0; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:16px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}"><div style="overflow:hidden;"><img src="assets/keycard.png" alt="SKLV keycard sleeve" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="padding:16px 18px; font-size:13.5px; letter-spacing:0.04em; color:#5A5043;"><span style="color:#9A7B45; font-weight:600;">05 —</span> Keycard sleeve</figcaption></figure>
+          <figure data-reveal data-reveal-delay="160" style="margin:0; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:16px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}"><div style="overflow:hidden;"><img src="assets/keychain.png" alt="SKLV leather key fob" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="padding:16px 18px; font-size:13.5px; letter-spacing:0.04em; color:#5A5043;"><span style="color:#9A7B45; font-weight:600;">06 —</span> Leather key fob</figcaption></figure>
+          <figure data-reveal style="margin:0; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:16px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}"><div style="overflow:hidden;"><img src="assets/slippers.png" alt="SKLV embroidered slippers" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="padding:16px 18px; font-size:13.5px; letter-spacing:0.04em; color:#5A5043;"><span style="color:#9A7B45; font-weight:600;">07 —</span> Embroidered slippers</figcaption></figure>
+          <figure data-reveal data-reveal-delay="80" style="margin:0; background:#FAF6EE; border:1px solid #E2D6C0; border-radius:16px; overflow:hidden; transition:transform .4s ease, box-shadow .4s ease;" style-hover="{{ tileHover }}"><div style="overflow:hidden;"><img src="assets/tissue-box.png" alt="SKLV embossed leather tissue box" loading="lazy" style="display:block; width:100%; height:auto;" /></div><figcaption style="padding:16px 18px; font-size:13.5px; letter-spacing:0.04em; color:#5A5043;"><span style="color:#9A7B45; font-weight:600;">08 —</span> Embossed tissue box</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRODUCTION PROCESS -->
+    <section id="production" style="padding:clamp(64px,9vw,120px) clamp(20px,5vw,72px);">
+      <div style="max-width:1200px; margin:0 auto;">
+        <div style="margin-bottom:clamp(40px,5vw,64px); max-width:640px;">
+          <p data-reveal style="display:inline-flex; align-items:center; gap:10px; margin:0 0 20px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.28em; color:#6E1F2C;"><span style="display:inline-block; width:28px; height:1px; background:#6E1F2C;"></span>From design to delivery</p>
+          <h2 data-reveal data-reveal-delay="80" style="margin:0; font-family:'Cormorant Garamond',serif; font-weight:500; font-size:clamp(30px,4.4vw,52px); line-height:1.06; letter-spacing:-0.01em; color:#14110D; text-wrap:balance;">We don't just hand over files. We make it real.</h2>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:24px;">
+          <div data-reveal style="padding-top:22px; border-top:2px solid #6E1F2C;">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:16px; color:#B08D57; margin-bottom:14px;">01</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:23px; color:#14110D;">Design</h3>
+            <p style="margin:0; font-size:14.5px; line-height:1.6; color:#5A5043;">Identity, packaging and artwork prepared as production-ready files.</p>
+          </div>
+          <div data-reveal data-reveal-delay="100" style="padding-top:22px; border-top:2px solid #CDBC9F;">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:16px; color:#B08D57; margin-bottom:14px;">02</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:23px; color:#14110D;">Sample</h3>
+            <p style="margin:0; font-size:14.5px; line-height:1.6; color:#5A5043;">Prototypes and material samples produced for your approval.</p>
+          </div>
+          <div data-reveal data-reveal-delay="200" style="padding-top:22px; border-top:2px solid #CDBC9F;">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:16px; color:#B08D57; margin-bottom:14px;">03</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:23px; color:#14110D;">Produce</h3>
+            <p style="margin:0; font-size:14.5px; line-height:1.6; color:#5A5043;">Manufacturing through vetted production partners in China.</p>
+          </div>
+          <div data-reveal data-reveal-delay="300" style="padding-top:22px; border-top:2px solid #CDBC9F;">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:16px; color:#B08D57; margin-bottom:14px;">04</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:23px; color:#14110D;">Quality control</h3>
+            <p style="margin:0; font-size:14.5px; line-height:1.6; color:#5A5043;">Inspection and quality checks before anything is shipped.</p>
+          </div>
+          <div data-reveal data-reveal-delay="400" style="padding-top:22px; border-top:2px solid #CDBC9F;">
+            <span style="display:block; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:16px; color:#B08D57; margin-bottom:14px;">05</span>
+            <h3 style="margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:23px; color:#14110D;">Deliver</h3>
+            <p style="margin:0; font-size:14.5px; line-height:1.6; color:#5A5043;">Logistics and delivery support, door to door.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT FORM -->
+    <section id="contact" style="padding:clamp(24px,4vw,48px) clamp(20px,5vw,72px) clamp(56px,7vw,88px);">
+      <div data-reveal style="max-width:1200px; margin:0 auto; position:relative; overflow:hidden; border-radius:26px; background:#5E1A28; background-image:radial-gradient(circle at 16% 18%, rgba(194,168,120,0.22), transparent 44%), radial-gradient(circle at 88% 92%, rgba(0,0,0,0.4), transparent 50%); padding:clamp(48px,6vw,80px) clamp(28px,5vw,64px); display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:32px; align-items:start;">
+        <div style="flex:1 1 440px; min-width:280px;">
+          <p style="margin:0 0 16px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.26em; color:#C2A878;">Let's make something worth keeping</p>
+          <h2 style="margin:0; font-family:'Cormorant Garamond',serif; font-weight:500; font-size:clamp(32px,4.2vw,52px); line-height:1.04; letter-spacing:-0.01em; color:#F3ECDD; text-wrap:balance;">Tell us about your brand. We'll design it and produce it.</h2>
+          <p style="margin:18px 0 0; max-width:480px; font-size:15.5px; line-height:1.6; color:rgba(243,236,221,0.74);">Send your details and we will reply with next steps, pricing, and production options.</p>
+        </div>
+        <form action="https://formsubmit.co/iakulovashakhozda@gmail.com" method="POST" style="display:grid; gap:12px; background:rgba(250,246,238,0.96); border:1px solid rgba(194,168,120,0.36); border-radius:18px; padding:22px; box-shadow:0 24px 60px rgba(20,17,13,0.22);">
+          <input type="hidden" name="_subject" value="New SKLV project request" />
+          <input type="hidden" name="_template" value="table" />
+          <input type="hidden" name="_captcha" value="false" />
+          <input type="hidden" name="source_page" value="Home contact form" />
+          <label style="display:grid; gap:6px; color:#14110D; font-size:13.5px; font-weight:600;">Full name<input required name="name" autocomplete="name" style="width:100%; min-height:46px; border:1px solid #D6C6AA; border-radius:12px; padding:12px 14px; background:#FFFDF8; color:#14110D; font:inherit;" /></label>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px;">
+            <label style="display:grid; gap:6px; color:#14110D; font-size:13.5px; font-weight:600;">Phone number<input required name="phone" autocomplete="tel" style="width:100%; min-height:46px; border:1px solid #D6C6AA; border-radius:12px; padding:12px 14px; background:#FFFDF8; color:#14110D; font:inherit;" /></label>
+            <label style="display:grid; gap:6px; color:#14110D; font-size:13.5px; font-weight:600;">Email<input required type="email" name="email" autocomplete="email" style="width:100%; min-height:46px; border:1px solid #D6C6AA; border-radius:12px; padding:12px 14px; background:#FFFDF8; color:#14110D; font:inherit;" /></label>
+          </div>
+          <label style="display:grid; gap:6px; color:#14110D; font-size:13.5px; font-weight:600;">Company / brand<input name="company" autocomplete="organization" style="width:100%; min-height:46px; border:1px solid #D6C6AA; border-radius:12px; padding:12px 14px; background:#FFFDF8; color:#14110D; font:inherit;" /></label>
+          <label style="display:grid; gap:6px; color:#14110D; font-size:13.5px; font-weight:600;">What do you need?<textarea required name="message" rows="4" style="width:100%; min-height:110px; resize:vertical; border:1px solid #D6C6AA; border-radius:12px; padding:12px 14px; background:#FFFDF8; color:#14110D; font:inherit;"></textarea></label>
+          <button type="submit" style="min-height:50px; border:0; border-radius:999px; background:#14110D; color:#EFE7D7; font:inherit; font-weight:700; cursor:pointer;">Send request</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer style="padding:clamp(48px,6vw,72px) clamp(20px,5vw,72px) 48px; border-top:1px solid #DED2BC;">
+      <div style="max-width:1200px; margin:0 auto; display:flex; flex-wrap:wrap; gap:40px; justify-content:space-between; align-items:flex-start;">
+        <div style="max-width:360px;">
+          <a href="#top" data-target="top" onClick="{{ onNavClick }}" style="text-decoration:none; color:#14110D; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:24px; letter-spacing:0.32em; padding-left:0.32em; display:inline-block; margin-bottom:16px;">SKLV</a>
+          <p style="margin:0; font-size:15px; line-height:1.6; color:#6B5F4E;">Brand identity, packaging design and production. We design it — and we make it.</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <a href="#services" data-target="services" onClick="{{ onNavClick }}" style="text-decoration:none; color:#3A332A; font-weight:500; font-size:15px;" style-hover="{{ footLinkHover }}">Services</a>
+          <a href="#work" data-target="work" onClick="{{ onNavClick }}" style="text-decoration:none; color:#3A332A; font-weight:500; font-size:15px;" style-hover="{{ footLinkHover }}">Work</a>
+          <a href="Products.dc.html" style="text-decoration:none; color:#3A332A; font-weight:500; font-size:15px;" style-hover="{{ footLinkHover }}">Products</a>
+          <a href="#production" data-target="production" onClick="{{ onNavClick }}" style="text-decoration:none; color:#3A332A; font-weight:500; font-size:15px;" style-hover="{{ footLinkHover }}">Production</a>
+          <a href="#contact" data-target="contact" onClick="{{ onNavClick }}" style="text-decoration:none; color:#3A332A; font-weight:500; font-size:15px;" style-hover="{{ footLinkHover }}">Contact</a>
+        </div>
+      </div>
+      <div style="max-width:1200px; margin:40px auto 0; padding-top:24px; border-top:1px solid #E2D6C0; font-size:13.5px; color:#A89A84;">© 2026 SKLV — Branding, packaging &amp; production studio.</div>
+    </footer>
+
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:2400},&quot;enableMotion&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  rootRef = React.createRef();
+  headerRef = React.createRef();
+  progressRef = React.createRef();
+  pinRef = React.createRef();
+  trackRef = React.createRef();
+  drawerRef = React.createRef();
+  state = { isMobile: false, navOpen: false };
+
+  navLinkHover = { color: '#6E1F2C', background: 'rgba(110,31,44,0.10)' };
+  ctaHover = { transform: 'translateY(-2px)', boxShadow: '0 16px 36px rgba(20,17,13,0.32)', background: '#241f17' };
+  ghostHover = { background: '#14110D', color: '#EFE7D7', borderColor: '#14110D' };
+  cardHover = { transform: 'translateY(-6px)', boxShadow: '0 24px 50px rgba(20,17,13,0.12)', borderColor: '#D2C2A4' };
+  darkCardHover = { transform: 'translateY(-6px)', boxShadow: '0 24px 50px rgba(20,17,13,0.34)' };
+  tileHover = { transform: 'translateY(-5px)', boxShadow: '0 26px 54px rgba(20,17,13,0.16)' };
+  lightHover = { transform: 'translateY(-2px)', boxShadow: '0 16px 34px rgba(0,0,0,0.32)' };
+  footLinkHover = { color: '#6E1F2C' };
+
+  get motionOn() { return this.props.enableMotion ?? true; }
+
+  componentDidMount() {
+    this.updateMobile();
+    requestAnimationFrame(() => this.updateMobile());
+    this._onResize = () => this.updateMobile();
+    window.addEventListener('resize', this._onResize, { passive: true });
+    if ('ResizeObserver' in window) {
+      this._ro = new ResizeObserver(() => this.updateMobile());
+      this._ro.observe(this.rootRef.current);
+    }
+
+    const root = this.rootRef.current;
+
+    this._onScroll = () => {
+      const y = window.scrollY || 0;
+      const h = this.headerRef.current;
+      if (h) {
+        if (y > 18) {
+          h.style.padding = '13px clamp(20px,5vw,72px)';
+          h.style.background = 'rgba(244,239,229,0.92)';
+          h.style.boxShadow = '0 10px 30px rgba(20,17,13,0.07)';
+          h.style.borderBottomColor = 'rgba(20,17,13,0.08)';
+        } else {
+          h.style.padding = '20px clamp(20px,5vw,72px)';
+          h.style.background = 'rgba(242,236,224,0.72)';
+          h.style.boxShadow = 'none';
+          h.style.borderBottomColor = 'rgba(20,17,13,0)';
+        }
+      }
+      if (this.motionOn) {
+        root.querySelectorAll('[data-parallax]').forEach((el) => {
+          const sp = parseFloat(el.dataset.parallax) || 0;
+          el.style.transform = 'translate3d(0,' + (-y * sp).toFixed(1) + 'px,0)';
+        });
+      }
+      const pr = this.progressRef.current;
+      if (pr) {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        pr.style.width = (max > 0 ? (y / max) * 100 : 0) + '%';
+      }
+      const pin = this.pinRef.current, track = this.trackRef.current;
+      if (pin && track) {
+        const rect = pin.getBoundingClientRect();
+        const dist = track.scrollWidth - window.innerWidth + 96;
+        const total = pin.offsetHeight - window.innerHeight;
+        let prog = total > 0 ? (-rect.top) / total : 0;
+        prog = Math.max(0, Math.min(1, prog));
+        track.style.transform = 'translate3d(' + (-prog * Math.max(0, dist)).toFixed(1) + 'px,0,0)';
+      }
+      if (this._checkReveals) this._checkReveals();
+    };
+    window.addEventListener('scroll', this._onScroll, { passive: true });
+    this._onScroll();
+
+    this._pending = [];
+    if (this.motionOn) {
+      const items = Array.from(root.querySelectorAll('[data-reveal]'));
+      items.forEach((el) => {
+        const dir = el.getAttribute('data-reveal');
+        const off = dir === 'right' ? 'translateX(34px)' : dir === 'left' ? 'translateX(-34px)' : 'translateY(30px)';
+        el.style.opacity = '0';
+        el.style.transform = off;
+        el.style.transition = 'opacity .9s cubic-bezier(.16,.84,.44,1), transform .9s cubic-bezier(.16,.84,.44,1)';
+        el.style.willChange = 'opacity, transform';
+        const d = el.getAttribute('data-reveal-delay');
+        if (d) el.style.transitionDelay = d + 'ms';
+      });
+      this._pending = items.slice();
+    }
+
+    this._reveal = (el) => { el.style.opacity = '1'; el.style.transform = 'none'; };
+    this._checkReveals = () => {
+      const vh = window.innerHeight || 800;
+      this._pending = this._pending.filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.top < vh * 0.92 && r.bottom > 0) { this._reveal(el); return false; }
+        return true;
+      });
+    };
+    requestAnimationFrame(() => this._checkReveals());
+    this._fallback = setTimeout(() => {
+      this._pending.forEach((el) => this._reveal(el));
+      this._pending = [];
+    }, 1200);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('resize', this._onResize);
+    window.removeEventListener('scroll', this._onScroll);
+    if (this._ro) this._ro.disconnect();
+    if (this._fallback) clearTimeout(this._fallback);
+  }
+
+  updateMobile() {
+    const w = (this.rootRef.current && this.rootRef.current.clientWidth) || 0;
+    if (!w) return;
+    const m = w < 820;
+    if (m !== this.state.isMobile) this.setState({ isMobile: m });
+  }
+
+  toggleNav = () => {
+    this.setState((s) => ({ navOpen: !s.navOpen }), () => {
+      const d = this.drawerRef.current;
+      if (d) d.style.transform = this.state.navOpen ? 'translateX(0)' : 'translateX(105%)';
+    });
+  };
+
+  onNavClick = (e) => {
+    e.preventDefault();
+    const id = e.currentTarget.dataset.target;
+    const el = this.rootRef.current && this.rootRef.current.querySelector('#' + id);
+    if (el) {
+      const top = el.getBoundingClientRect().top + window.scrollY - 74;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+    if (this.state.navOpen) {
+      const d = this.drawerRef.current;
+      if (d) d.style.transform = 'translateX(105%)';
+      this.setState({ navOpen: false });
+    }
+  };
+
+  renderVals() {
+    return {
+      rootRef: this.rootRef,
+      headerRef: this.headerRef,
+      progressRef: this.progressRef,
+      pinRef: this.pinRef,
+      trackRef: this.trackRef,
+      drawerRef: this.drawerRef,
+      isMobile: this.state.isMobile,
+      desktopNav: !this.state.isMobile,
+      navOpen: this.state.navOpen,
+      toggleNav: this.toggleNav,
+      onNavClick: this.onNavClick,
+      navLinkHover: this.navLinkHover,
+      ctaHover: this.ctaHover,
+      ghostHover: this.ghostHover,
+      cardHover: this.cardHover,
+      darkCardHover: this.darkCardHover,
+      tileHover: this.tileHover,
+      lightHover: this.lightHover,
+      footLinkHover: this.footLinkHover,
+    };
+  }
+}
+</script>
+</body>
+</html>
