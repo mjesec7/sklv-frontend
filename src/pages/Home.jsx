@@ -7,14 +7,6 @@ import { useLang, localName } from '../lib/i18n.jsx';
 import { useAsync, usePageMeta } from '../lib/hooks.js';
 import { fetchCategories, fetchPortfolio } from '../lib/api.js';
 
-const HERO_PLINTHS = [
-  { img: '/assets/cup.png', cap: 'Coffee cups', roman: 'I' },
-  { img: '/assets/paper-bags.png', cap: 'Kraft bags', roman: 'II' },
-  { img: '/assets/bakery-boxes.png', cap: 'Pastry boxes', roman: 'III' },
-  { img: '/assets/amenities-bottles.png', cap: 'Hotel amenities', roman: 'IV' },
-  { img: '/assets/bean-bags.png', cap: 'Retail packaging', roman: 'V' }
-];
-
 const SERVICES = [
   { num: '01', title: 'svc1_title', items: 'svc1_items', img: '/assets/stationery.png', contentKey: 'service_brand' },
   { num: '02', title: 'svc2_title', items: 'svc2_items', img: '/assets/keycard.png', contentKey: 'service_web' },
@@ -23,7 +15,6 @@ const SERVICES = [
 ];
 
 const STEPS = [1, 2, 3, 4, 5, 6];
-const WHY = ['why_1', 'why_2', 'why_3', 'why_4', 'why_5', 'why_6'];
 
 export default function Home({ content }) {
   const { t, lang } = useLang();
@@ -35,80 +26,11 @@ export default function Home({ content }) {
   const cats = categories || [];
   const cases = useMemo(() => (portfolio || []).slice(0, 4), [portfolio]);
   const scrollTo = id => e => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); };
-
-  /* Italicize one emphasised word per statement for the hover accent. */
-  const emphasize = text => {
-    const words = text.split(' ');
-    if (words.length < 3) return <em>{text}</em>;
-    const mid = Math.floor(words.length / 2);
-    return (
-      <>
-        {words.slice(0, mid).join(' ')} <em>{words[mid]}</em> {words.slice(mid + 1).join(' ')}
-      </>
-    );
-  };
+  const localizedContent = key => content[`${key}_${lang}`] || (lang === 'en' ? content[key] : '');
 
   return (
     <main>
-      <BoldHero content={content} t={t} scrollTo={scrollTo} />
-      {/* ============ 1 · HERO ============ */}
-      <section className="hero hero-legacy" aria-hidden="true">
-        <div className="wrap hero-head">
-          <Reveal className="hero-edition" delay="2" aria-hidden="true">
-            <span>SKLV / 2026</span>
-            <strong>Objects with<br />business weight.</strong>
-            <i>Tashkent · 41.2995° N</i>
-          </Reveal>
-          <Reveal as="p" className="kicker" style={{ marginBottom: 30 }}>
-            {content.hero_kicker || t('hero_kicker')}
-          </Reveal>
-          <Reveal as="h1" className="display hero-title" delay="1">
-            {content.hero_title
-              ? <>{content.hero_title.split(' ').slice(0, -2).join(' ')} <span className="it wine">{content.hero_title.split(' ').slice(-2).join(' ')}</span></>
-              : <>{t('hero_title_1')} <span className="it wine">{t('hero_title_2')}</span></>}
-          </Reveal>
-          <Reveal as="p" className="lead hero-sub" delay="2">
-            {content.hero_sub || t('hero_sub')}
-          </Reveal>
-          <Reveal className="hero-ctas" delay="3">
-            <a href="#inquiry" className="btn wine" onClick={scrollTo('inquiry')}>
-              {t('hero_cta_start')} <span className="arr">→</span>
-            </a>
-            <Link to="/work" className="btn ghost">{t('hero_cta_work')}</Link>
-          </Reveal>
-          <Reveal className="hero-meta" delay="3">
-            <div><strong>360°</strong><span>design → delivery</span></div>
-            <div><strong>10 000+</strong><span>MOQ per run</span></div>
-            <div><strong>UZ ⇄ CN</strong><span>own sourcing line</span></div>
-          </Reveal>
-        </div>
-
-        <div className="installation">
-          <span className="installation-note">{t('hero_gallery_note')}</span>
-          <div className="plinths">
-            {HERO_PLINTHS.map((p, i) => (
-              <Reveal as={Link} to="/products" className="plinth" key={p.img} delay={String(i % 3)}>
-                <div className="plinth-img">
-                  <span className="object-mark">SK / {String(i + 1).padStart(2, '0')}</span>
-                  <img src={p.img} alt={p.cap} loading={i < 2 ? 'eager' : 'lazy'} width="400" height="500" />
-                </div>
-                <div className="plinth-cap"><i>{p.roman}</i>{p.cap}</div>
-                <div className="plinth-base" />
-              </Reveal>
-            ))}
-          </div>
-        </div>
-
-        <div className="band" aria-hidden="true">
-          <div className="band-inner">
-            {[0, 1].map(k => (
-              <span key={k}>
-                {t('hero_strip')} <b>SKLV</b> {t('moq_line')} <b>SKLV</b>&nbsp;
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
+      <BoldHero content={content} t={t} lang={lang} scrollTo={scrollTo} />
 
       {/* ============ 2 · SERVICES ============ */}
       <section className="services section" id="services">
@@ -157,10 +79,6 @@ export default function Home({ content }) {
             </div>
           </div>
 
-          <Reveal className="moq-band">
-            <h3>{content.moq_text || t('moq_line')}</h3>
-            <p>{t('moq_note')}</p>
-          </Reveal>
         </div>
       </section>
 
@@ -238,23 +156,7 @@ export default function Home({ content }) {
         </div>
       </section>
 
-      {/* ============ 6 · WHY SKLV ============ */}
-      <section className="section" id="why">
-        <div className="wrap">
-          <Reveal as="p" className="kicker">{t('why_kicker')}</Reveal>
-          <Reveal as="h2" className="display" style={{ fontSize: 'clamp(36px,5.2vw,70px)' }} delay="1">{t('why_title')}</Reveal>
-          <div className="why-list">
-            {WHY.map((key, i) => (
-              <Reveal as="div" className="why-row" key={key}>
-                <span className="idx">/{String(i + 1).padStart(2, '0')}</span>
-                <p>{emphasize(t(key))}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============ 7 · INQUIRY ============ */}
+      {/* ============ INQUIRY ============ */}
       <section className="inquiry section" id="inquiry">
         <div className="wrap">
           <Reveal as="p" className="kicker on-dark">{t('inq_kicker')}</Reveal>
@@ -265,7 +167,7 @@ export default function Home({ content }) {
             <div className="inq-side">
               <p className="lead">{t('inq_sub')}</p>
               <div className="moq-chip">
-                <strong>{content.moq_text || t('moq_line')}</strong>
+                <strong>{localizedContent('moq_text') || t('moq_line')}</strong>
                 {t('moq_note')}
               </div>
             </div>
@@ -276,7 +178,7 @@ export default function Home({ content }) {
         </div>
       </section>
 
-      {/* ============ 8 · CONTACT ============ */}
+      {/* ============ CONTACT ============ */}
       <section className="section" id="contact">
         <div className="wrap">
           <Reveal as="p" className="kicker">{t('contact_kicker')}</Reveal>
@@ -306,7 +208,7 @@ export default function Home({ content }) {
             </div>
             <div className="contact-card">
               <h3>SKLV</h3>
-              <p>{t('services_sub')}</p>
+              <p>{t('contact_sub')}</p>
               <div className="contact-ctas">
                 <a className="btn wine" href={`tel:${(content.phone || '').replace(/[^+\d]/g, '')}`}>
                   {t('contact_call')}

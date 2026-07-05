@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, useCallback } from 'react';
+import { createContext, useContext, useMemo, useState, useCallback, useEffect } from 'react';
 
 const dictionaries = {
   en: {
@@ -93,6 +93,7 @@ const dictionaries = {
     biz_retail: 'Retail brand', biz_franchise: 'Franchise', biz_beauty: 'Beauty / cosmetics', biz_other: 'Other',
     contact_kicker: 'Contact',
     contact_title: 'Talk to a real person.',
+    contact_sub: 'Tell us what you need. A member of the SKLV team will reply with clear next steps.',
     contact_call: 'Call us',
     contact_send: 'Send inquiry',
     contact_phone: 'Phone', contact_tg: 'Telegram', contact_ig: 'Instagram', contact_email: 'Email', contact_loc: 'Location',
@@ -114,7 +115,7 @@ const dictionaries = {
   ru: {
     nav_services: 'Услуги', nav_process: 'Процесс', nav_products: 'Продукция', nav_work: 'Кейсы', nav_why: 'Почему SKLV', nav_contact: 'Контакты', nav_start: 'Начать проект',
     hero_kicker: 'Брендинг · Упаковка · Производство · Технологии',
-    hero_title_1: 'Мы создаём бренды,', hero_title_2: 'которые можно взять в руки.',
+    hero_title_1: 'Бренды, которые', hero_title_2: 'можно держать в руках.',
     hero_sub: 'SKLV создаёт айдентику, упаковку, сайты и готовые к производству продукты. Мы проектируем, разрабатываем, производим в Китае и доставляем вашему бизнесу.',
     hero_cta_start: 'Начать проект', hero_cta_work: 'Смотреть работы',
     hero_strip: 'От идеи до упаковки · От дизайна до доставки',
@@ -161,6 +162,7 @@ const dictionaries = {
     biz_cafe: 'Кафе / кофейня', biz_restaurant: 'Ресторан', biz_hotel: 'Отель', biz_bakery: 'Пекарня',
     biz_retail: 'Ритейл-бренд', biz_franchise: 'Франшиза', biz_beauty: 'Косметика', biz_other: 'Другое',
     contact_kicker: 'Контакты', contact_title: 'Поговорите с живым человеком.',
+    contact_sub: 'Расскажите, что вам нужно. Специалист SKLV свяжется с вами и предложит следующие шаги.',
     contact_call: 'Позвонить', contact_send: 'Отправить заявку',
     contact_phone: 'Телефон', contact_tg: 'Telegram', contact_ig: 'Instagram', contact_email: 'Email', contact_loc: 'Локация',
     footer_line: 'Брендинг, упаковка, производство и технологии — из Ташкента, для брендов, которые хочется держать в руках.',
@@ -172,63 +174,64 @@ const dictionaries = {
     back_home: 'На главную', loading: 'Загрузка…'
   },
   uz: {
-    nav_services: 'Xizmatlar', nav_process: 'Jarayon', nav_products: 'Mahsulotlar', nav_work: 'Ishlar', nav_why: 'Nega SKLV', nav_contact: 'Aloqa', nav_start: 'Loyihani boshlash',
+    nav_services: 'Xizmatlar', nav_process: 'Jarayon', nav_products: 'Mahsulotlar', nav_work: 'Loyihalar', nav_why: 'Nega SKLV', nav_contact: 'Aloqa', nav_start: 'Loyihani boshlash',
     hero_kicker: 'Brending · Qadoqlash · Ishlab chiqarish · Texnologiya',
-    hero_title_1: "Qo'lda ushlab bo'ladigan", hero_title_2: 'brendlar yaratamiz.',
-    hero_sub: "SKLV brend identifikatsiyasi, qadoqlash, veb-saytlar va ishlab chiqarishga tayyor mahsulotlar yaratadi. Biz loyihalaymiz, quramiz, Xitoyda ishlab chiqaramiz va biznesingizga yetkazamiz.",
-    hero_cta_start: 'Loyihani boshlash', hero_cta_work: "Ishlarimizni ko'rish",
-    hero_strip: "G'oyadan qadoqqacha · Dizayndan yetkazib berishgacha",
+    hero_title_1: 'Qoʻlda ushlanadigan', hero_title_2: 'brendlar yaratamiz.',
+    hero_sub: 'SKLV brend uslubi, qadoqlash, veb-saytlar va tayyor mahsulotlarni yaratadi. Dizayndan Xitoydagi ishlab chiqarish va yetkazib berishgacha — barchasi bir jamoada.',
+    hero_cta_start: 'Loyihani boshlash', hero_cta_work: 'Loyihalarni koʻrish',
+    hero_strip: 'Gʻoyadan qadoqqacha · Dizayndan yetkazib berishgacha',
     hero_gallery_note: 'SKLV ishlab chiqarish liniyasidan obyektlar',
     services_kicker: 'Nima qilamiz', services_title: 'Bitta jamoa. Butun brend.',
-    services_sub: "SKLV — shunchaki dizayn studiyasi emas, balki to'liq biznes hamkor: dizayn, texnologiya, ishlab chiqarish va yetkazib berish bir joyda.",
+    services_sub: 'SKLV — oddiy dizayn studiyasi emas. Dizayn, texnologiya, ishlab chiqarish va yetkazib berishni birlashtirgan biznes hamkor.',
     svc1_title: 'Brend va dizayn', svc1_items: 'Brend identifikatsiyasi|Qadoqlash konsepsiyalari|Logotiplar, menyular, vizual tizimlar|Mahsulot va bosmaga tayyor dizayn',
     svc2_title: 'Veb va texnologiya', svc2_items: 'Premium veb-saytlar|Onlayn kataloglar|Buyurtma tizimlari|Admin panellar|Biznes uchun raqamli vositalar',
-    svc3_title: 'Qadoqlash va ishlab chiqarish', svc3_items: "Qog'oz stakanlar|Plastik stakanlar|Oziq-ovqat qutilari|Paketlar|Mehmonxona mahsulotlari|Restoran va kafe qadoqlari",
-    svc4_title: 'Xitoyda ishlab chiqarish va yetkazish', svc4_items: 'Fabrika topish|Ishlab chiqarishni muvofiqlashtirish|Sifat nazorati|Logistika|Import va O\'zbekistonga yetkazish',
-    process_kicker: 'Qanday ishlaydi', process_title: "G'oyadan eshigingizgacha.",
-    step1_t: "Siz g'oyangizni yuborasiz", step1_d: "Eskiz, namuna, ovozli xabar — istalgan narsa. Biz niyatni brifga aylantiramiz.",
+    svc3_title: 'Qadoqlash va ishlab chiqarish', svc3_items: 'Qogʻoz stakanlar|Plastik stakanlar|Oziq-ovqat qutilari|Paketlar|Mehmonxona mahsulotlari|Restoran va kafe qadoqlari',
+    svc4_title: 'Xitoyda ishlab chiqarish va yetkazish', svc4_items: 'Fabrika topish|Ishlab chiqarishni muvofiqlashtirish|Sifat nazorati|Logistika|Import va Oʻzbekistonga yetkazish',
+    process_kicker: 'Qanday ishlaydi', process_title: 'Gʻoyadan eshigingizgacha.',
+    step1_t: 'Siz gʻoyangizni yuborasiz', step1_d: 'Eskiz, namuna yoki ovozli xabar — istalgan shaklda. Biz uni aniq brifga aylantiramiz.',
     step2_t: 'Biz dizayn va texnik fayllarni tayyorlaymiz', step2_d: "Identifikatsiya, qadoq chizmalari, bosmaga tayyor maketlar — har bosqichda siz bilan kelishilgan holda.",
     step3_t: 'Xitoyda mos fabrikani topamiz', step3_d: "Mahsulotingiz, materialingiz va byudjetingizga mos tekshirilgan fabrikalar — tasodifiy yetkazib beruvchi emas.",
-    step4_t: 'Ishlab chiqarishni muvofiqlashtiramiz', step4_d: "Namunalar, rang sinovlari va sifat nazorati — buyurtmangiz liniyada bo'lganida.",
-    step5_t: 'Logistika va importni tashkil qilamiz', step5_d: "Yuk tashish, bojxona va hujjatlar — bizda. Siz qog'ozbozlikka tegmaysiz.",
-    step6_t: 'Brendlangan mahsulotlaringiz yetib keladi', step6_d: "Qutilar eshigingizda, peshtaxtaga tayyor. Qayta buyurtmalar jadval bo'yicha.",
+    step4_t: 'Ishlab chiqarishni muvofiqlashtiramiz', step4_d: 'Namunalar, rang sinovlari va sifat nazorati — buyurtmangiz ishlab chiqarilayotgan paytda.',
+    step5_t: 'Logistika va importni tashkil qilamiz', step5_d: 'Yuk tashish, bojxona va hujjatlarni biz hal qilamiz. Siz ortiqcha qogʻozbozlik bilan shugʻullanmaysiz.',
+    step6_t: 'Brendlangan mahsulotlaringiz yetib keladi', step6_d: 'Mahsulotlar eshigingizgacha, sotuvga tayyor holda yetkaziladi. Takroriy buyurtmalar reja asosida bajariladi.',
     moq_line: "Minimal buyurtma: 10 000 donadan.",
-    moq_note: "Bitta ishlab chiqarish sikli, zavod narxlari, O'zbekistonga yetkazib berish.",
+    moq_note: 'Bitta ishlab chiqarish sikli, zavod narxlari, Oʻzbekistonga yetkazib berish.',
     cats_kicker: 'Katalog', cats_title: 'Nimalarni ishlab chiqaramiz.',
     cats_sub: "Quyidagi har bir mahsulot brendingiz bilan buyurtma asosida tayyorlanadi — SKLV topadi, bosadi va import qiladi.",
-    cats_pricing: "Narx o'lcham, material, bosma, tiraj va logistikaga bog'liq. Individual hisob-kitob uchun so'rov yuboring.",
-    cats_cta: "Narx so'rash", cats_view_all: "To'liq katalogni ko'rish",
-    work_kicker: 'Tanlangan ishlar', work_title: 'Ekrandan peshtaxtagacha olib borgan brendlarimiz.',
-    work_view_all: 'Barcha keyslar', work_client: 'Mijoz', work_industry: 'Soha', work_services: 'Xizmatlar', work_products: 'Mahsulotlar',
+    cats_pricing: 'Narx oʻlcham, material, bosma, tiraj va logistikaga bogʻliq. Individual hisob-kitob uchun soʻrov yuboring.',
+    cats_cta: 'Narx soʻrash', cats_view_all: 'Toʻliq katalogni koʻrish',
+    work_kicker: 'Tanlangan loyihalar', work_title: 'Ekrandan peshtaxtagacha yetkazgan brendlarimiz.',
+    work_view_all: 'Barcha loyihalar', work_client: 'Mijoz', work_industry: 'Soha', work_services: 'Xizmatlar', work_products: 'Mahsulotlar',
     why_kicker: 'Nega SKLV', why_title: 'Biz javob beradigan tamoyillar.',
     why_1: "Ishlab chiqarishda buzilmaydigan dizayn.",
     why_2: 'Haqiqiy biznes uchun qadoqlash.',
     why_3: 'Dizayn, ishlab chiqarish va yetkazish — bitta jamoa.',
     why_4: 'Fabrikalar, logistika va kreativ bir joyda.',
-    why_5: "Kattaroq ko'rinishga tayyor bizneslar uchun.",
-    why_6: "O'zbekistondan Xitoyga — va yana peshtaxtangizga.",
+    why_5: 'Kattaroq koʻrinishga tayyor bizneslar uchun.',
+    why_6: 'Oʻzbekistondan Xitoyga — va yana peshtaxtangizga.',
     inq_kicker: 'Shu yerdan boshlang', inq_title: 'Nima yaratmoqchi ekaningizni ayting.',
-    inq_sub: "Mahsulot va brendingizni tasvirlab bering. Individual hisob-kitob bilan javob beramiz — narxlar ro'yxatisiz, taxminlarsiz.",
+    inq_sub: 'Mahsulot va brendingizni tasvirlab bering. Sizga tayyor narxlar roʻyxati emas, aniq individual hisob-kitob yuboramiz.',
     f_name: 'Ism va familiya', f_company: 'Kompaniya nomi', f_phone: 'Telefon raqami', f_email: 'Email',
     f_social: 'Telegram yoki Instagram', f_business: 'Biznes turi', f_category: 'Mahsulot toifasi',
-    f_quantity: 'Taxminiy miqdor', f_deadline: 'Kutilayotgan muddat', f_message: "So'rov tavsifi",
+    f_quantity: 'Taxminiy miqdor', f_deadline: 'Kutilayotgan muddat', f_message: 'Soʻrov tavsifi',
     f_files: 'Namuna rasmlar yoki fayllar', f_files_hint: "Fayllarni shu yerga tashlang yoki yuklash uchun bosing (rasm, PDF — 8 tagacha)",
-    f_moq_ack: "Ko'pchilik buyurtmalarning minimal tiraji 10 000 dona ekanini tushunaman.",
-    f_submit: "So'rov yuborish", f_sending: 'Yuborilmoqda…',
+    f_moq_ack: 'Koʻpchilik buyurtmalarning minimal tiraji 10 000 dona ekanini tushunaman.',
+    f_submit: 'Soʻrov yuborish', f_sending: 'Yuborilmoqda…',
     f_required: 'Ismingiz va telefon yoki emailingizni kiriting.', f_moq_required: 'Minimal tiraj bilan tanishganingizni tasdiqlang.',
-    f_error: "Xatolik yuz berdi. Qayta urinib ko'ring yoki biz bilan bevosita bog'laning.",
-    success_title: 'Loyihangiz endi bizning stolimizda.', success_sub: "SKLV tez orada siz bilan bog'lanadi.", success_again: "Yana so'rov yuborish",
+    f_error: 'Xatolik yuz berdi. Qayta urinib koʻring yoki biz bilan bevosita bogʻlaning.',
+    success_title: 'Loyihangiz endi bizning stolimizda.', success_sub: 'SKLV tez orada siz bilan bogʻlanadi.', success_again: 'Yana soʻrov yuborish',
     biz_cafe: 'Kafe / qahvaxona', biz_restaurant: 'Restoran', biz_hotel: 'Mehmonxona', biz_bakery: 'Nonvoyxona',
     biz_retail: 'Chakana brend', biz_franchise: 'Franshiza', biz_beauty: 'Kosmetika', biz_other: 'Boshqa',
-    contact_kicker: 'Aloqa', contact_title: 'Jonli inson bilan gaplashing.',
-    contact_call: "Qo'ng'iroq qilish", contact_send: "So'rov yuborish",
+    contact_kicker: 'Aloqa', contact_title: 'Biz bilan bevosita bogʻlaning.',
+    contact_sub: 'Nima kerakligini ayting. SKLV mutaxassisi siz bilan bogʻlanib, keyingi qadamlarni tushuntiradi.',
+    contact_call: 'Qoʻngʻiroq qilish', contact_send: 'Soʻrov yuborish',
     contact_phone: 'Telefon', contact_tg: 'Telegram', contact_ig: 'Instagram', contact_email: 'Email', contact_loc: 'Manzil',
-    footer_line: "Brending, qadoqlash, ishlab chiqarish va texnologiya — Toshkentdan, qo'lda ushlashga arziydigan brendlar uchun.",
+    footer_line: 'Brending, qadoqlash, ishlab chiqarish va texnologiya — Toshkentdan, qoʻlda ushlashga arziydigan brendlar uchun.',
     products_title: 'Mahsulotlar katalogi',
-    products_sub: "Buyurtma asosida brendlangan mahsulotlar, 10 000 donadan. Qat'iy narxlar yo'q — har bir hisob-kitob individual.",
-    products_all: 'Barcha toifalar', products_moq: 'Min. tiraj', products_materials: 'Materiallar', products_sizes: "O'lchamlar", products_printing: 'Bosma',
-    products_inquire: "Narx so'rash", products_empty: "Bu toifada hozircha mahsulot yo'q.",
-    work_page_title: 'Tanlangan ishlar', work_page_sub: 'SKLV studiyasi va ishlab chiqarish liniyasidan keyslar.',
+    products_sub: 'Buyurtma asosida brendlangan mahsulotlar, 10 000 donadan. Qatʼiy narxlar yoʻq — har bir hisob-kitob individual.',
+    products_all: 'Barcha toifalar', products_moq: 'Min. tiraj', products_materials: 'Materiallar', products_sizes: 'Oʻlchamlar', products_printing: 'Bosma',
+    products_inquire: 'Narx soʻrash', products_empty: 'Bu toifada hozircha mahsulot yoʻq.',
+    work_page_title: 'Tanlangan loyihalar', work_page_sub: 'SKLV studiyasi va ishlab chiqarish liniyasidan loyihalar.',
     back_home: 'Bosh sahifaga', loading: 'Yuklanmoqda…'
   }
 };
@@ -237,10 +240,13 @@ const LangContext = createContext(null);
 
 export function LangProvider({ children }) {
   const [lang, setLangState] = useState(() => localStorage.getItem('sklv-lang') || 'en');
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dataset.lang = lang;
+  }, [lang]);
   const setLang = useCallback(l => {
     setLangState(l);
     localStorage.setItem('sklv-lang', l);
-    document.documentElement.lang = l;
   }, []);
   const value = useMemo(() => ({
     lang,
