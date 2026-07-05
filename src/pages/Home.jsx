@@ -52,6 +52,11 @@ export default function Home({ content }) {
       {/* ============ 1 · HERO ============ */}
       <section className="hero" id="top">
         <div className="wrap hero-head">
+          <Reveal className="hero-edition" delay="2" aria-hidden="true">
+            <span>SKLV / 2026</span>
+            <strong>Objects with<br />business weight.</strong>
+            <i>Tashkent · 41.2995° N</i>
+          </Reveal>
           <Reveal as="p" className="kicker" style={{ marginBottom: 30 }}>
             {content.hero_kicker || t('hero_kicker')}
           </Reveal>
@@ -82,6 +87,7 @@ export default function Home({ content }) {
             {HERO_PLINTHS.map((p, i) => (
               <Reveal as={Link} to="/products" className="plinth" key={p.img} delay={String(i % 3)}>
                 <div className="plinth-img">
+                  <span className="object-mark">SK / {String(i + 1).padStart(2, '0')}</span>
                   <img src={p.img} alt={p.cap} loading={i < 2 ? 'eager' : 'lazy'} width="400" height="500" />
                 </div>
                 <div className="plinth-cap"><i>{p.roman}</i>{p.cap}</div>

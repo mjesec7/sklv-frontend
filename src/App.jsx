@@ -24,6 +24,7 @@ export default function App() {
 
   return (
     <>
+      <div className="scroll-progress" aria-hidden="true" />
       <Nav />
       <Routes>
         <Route path="/" element={<Home content={content} />} />
