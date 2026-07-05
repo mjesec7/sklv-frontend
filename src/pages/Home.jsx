@@ -8,10 +8,10 @@ import { useAsync, usePageMeta } from '../lib/hooks.js';
 import { fetchCategories, fetchPortfolio } from '../lib/api.js';
 
 const SERVICES = [
-  { num: '01', title: 'svc1_title', items: 'svc1_items', img: '/assets/stationery.png', contentKey: 'service_brand' },
-  { num: '02', title: 'svc2_title', items: 'svc2_items', img: '/assets/keycard.png', contentKey: 'service_web' },
-  { num: '03', title: 'svc3_title', items: 'svc3_items', img: '/assets/cafe-togo.png', contentKey: 'service_packaging' },
-  { num: '04', title: 'svc4_title', items: 'svc4_items', img: '/assets/food-box.png', contentKey: 'service_sourcing' }
+  { num: '01', title: 'svc1_title', items: 'svc1_items', img: '/assets/service-brand-design.jpg', contentKey: 'service_brand' },
+  { num: '02', title: 'svc2_title', items: 'svc2_items', img: '/assets/service-web-tech.jpg', contentKey: 'service_web' },
+  { num: '03', title: 'svc3_title', items: 'svc3_items', img: '/assets/service-packaging.jpg', contentKey: 'service_packaging' },
+  { num: '04', title: 'svc4_title', items: 'svc4_items', img: '/assets/service-sourcing.jpg', contentKey: 'service_sourcing' }
 ];
 
 const STEPS = [1, 2, 3, 4, 5, 6];
@@ -51,7 +51,7 @@ export default function Home({ content }) {
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
-                <img className="svc-img" src={s.img} alt="" aria-hidden="true" loading="lazy" />
+                <img className="svc-img" src={s.img} alt="" aria-hidden="true" loading="lazy" width="1122" height="1402" />
               </Reveal>
             ))}
           </div>
