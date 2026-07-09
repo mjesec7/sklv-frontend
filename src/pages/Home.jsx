@@ -141,7 +141,7 @@ export default function Home({ content }) {
               </div>
             </div>
             <Reveal delay="1">
-              <InquiryForm categories={cats} />
+              <InquiryForm />
             </Reveal>
           </div>
         </div>

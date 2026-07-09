@@ -4,8 +4,8 @@ import { submitInquiry } from '../lib/api.js';
 
 const BUSINESS_KEYS = ['biz_cafe', 'biz_restaurant', 'biz_hotel', 'biz_bakery', 'biz_retail', 'biz_franchise', 'biz_beauty', 'biz_other'];
 
-export default function InquiryForm({ categories = [] }) {
-  const { t, lang } = useLang();
+export default function InquiryForm() {
+  const { t } = useLang();
   const [files, setFiles] = useState([]);
   const [state, setState] = useState('idle'); // idle | sending | done
   const [error, setError] = useState('');
@@ -84,16 +84,6 @@ export default function InquiryForm({ categories = [] }) {
         <select id="inq-business" name="business_type" defaultValue="">
           <option value="" disabled>—</option>
           {BUSINESS_KEYS.map(k => <option key={k} value={t(k)}>{t(k)}</option>)}
-        </select>
-      </div>
-      <div className="field">
-        <label htmlFor="inq-category">{t('f_category')}</label>
-        <select id="inq-category" name="product_category" defaultValue="">
-          <option value="" disabled>—</option>
-          {categories.map(c => (
-            <option key={c.slug} value={c.name_en}>{c[`name_${lang}`] || c.name_en}</option>
-          ))}
-          <option value="Other">{t('biz_other')}</option>
         </select>
       </div>
       <div className="field">
