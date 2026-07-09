@@ -34,7 +34,7 @@ export default function Nav() {
       <a href="/#process" onClick={goSection('process')}>{t('nav_process')}</a>
       <Link to="/products">{t('nav_products')}</Link>
       <Link to="/work">{t('nav_work')}</Link>
-      <a href="/#contact" onClick={goSection('contact')}>{t('nav_contact')}</a>
+      <a href="/#inquiry" onClick={goSection('inquiry')}>{t('nav_contact')}</a>
     </>
   );
 
@@ -68,7 +68,7 @@ export default function Nav() {
         <a href="/#process" onClick={goSection('process')}>{t('nav_process')}<small>02</small></a>
         <Link to="/products">{t('nav_products')}<small>03</small></Link>
         <Link to="/work">{t('nav_work')}<small>04</small></Link>
-        <a href="/#contact" onClick={goSection('contact')}>{t('nav_contact')}<small>05</small></a>
+        <a href="/#inquiry" onClick={goSection('inquiry')}>{t('nav_contact')}<small>05</small></a>
         <a href="/#inquiry" onClick={goSection('inquiry')} className="btn wine">{t('nav_start')}</a>
         <div className="lang-switch" style={{ alignSelf: 'flex-start', marginTop: 18 }}>
           {LANGS.map(l => (

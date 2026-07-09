@@ -5,7 +5,8 @@ import InquiryForm from '../components/InquiryForm.jsx';
 import BoldHero from '../components/BoldHero.jsx';
 import { useLang, localName } from '../lib/i18n.jsx';
 import { useAsync, usePageMeta } from '../lib/hooks.js';
-import { fetchCategories, fetchPortfolio } from '../lib/api.js';
+import { fetchCategories } from '../lib/api.js';
+import { resolveContact } from '../lib/contact.js';
 
 const SERVICES = [
   { num: '01', title: 'svc1_title', items: 'svc1_items', img: '/assets/service-brand-design.jpg', contentKey: 'service_brand' },
@@ -19,12 +20,11 @@ const STEPS = [1, 2, 3, 4, 5, 6];
 export default function Home({ content }) {
   const { t, lang } = useLang();
   const { data: categories } = useAsync(fetchCategories, []);
-  const { data: portfolio } = useAsync(() => fetchPortfolio('?featured=1'), []);
 
   usePageMeta(content.seo_home_title, content.seo_home_desc);
 
   const cats = categories || [];
-  const cases = useMemo(() => (portfolio || []).slice(0, 4), [portfolio]);
+  const contact = useMemo(() => resolveContact(content), [content]);
   const scrollTo = id => e => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); };
   const localizedContent = key => content[`${key}_${lang}`] || (lang === 'en' ? content[key] : '');
 
@@ -110,52 +110,6 @@ export default function Home({ content }) {
         </div>
       </section>
 
-      {/* ============ 5 · FEATURED WORK ============ */}
-      <section className="work section" id="work">
-        <div className="wrap">
-          <Reveal as="p" className="kicker">{t('work_kicker')}</Reveal>
-          <Reveal as="h2" className="display" style={{ fontSize: 'clamp(36px,5.2vw,70px)', maxWidth: '18ch' }} delay="1">
-            {t('work_title')}
-          </Reveal>
-
-          <div className="case-list">
-            {cases.map((p, i) => (
-              <Reveal as="article" className="case" key={p.slug}>
-                <div className="case-visual">
-                  <img src={p.images?.[0] || '/assets/hero-bags.png'} alt={p.title} loading="lazy" width="800" height="600" />
-                  <span className="case-index">{String(i + 1).padStart(2, '0')}</span>
-                </div>
-                <div>
-                  <h3>{p.title}</h3>
-                  <p className="case-desc">{p.description}</p>
-                  <dl className="case-meta">
-                    <div><dt>{t('work_client')}</dt><dd>{p.client}</dd></div>
-                    <div><dt>{t('work_industry')}</dt><dd>{p.industry}</dd></div>
-                    <div><dt>{t('work_services')}</dt><dd>{p.services}</dd></div>
-                    <div><dt>{t('work_products')}</dt><dd>{p.product_types}</dd></div>
-                  </dl>
-                  {p.palette?.length > 0 && (
-                    <div className="palette-dots">
-                      {p.palette.map(hex => <i key={hex} style={{ background: hex }} title={hex} />)}
-                      <span>Palette</span>
-                    </div>
-                  )}
-                  {p.images?.length > 1 && (
-                    <div className="case-thumbs">
-                      {p.images.slice(1, 5).map(src => <img key={src} src={src} alt="" loading="lazy" />)}
-                    </div>
-                  )}
-                </div>
-              </Reveal>
-            ))}
-          </div>
-
-          <Reveal style={{ marginTop: 'clamp(40px,6vw,64px)', textAlign: 'center' }}>
-            <Link to="/work" className="btn ghost">{t('work_view_all')} <span className="arr">→</span></Link>
-          </Reveal>
-        </div>
-      </section>
-
       {/* ============ INQUIRY ============ */}
       <section className="inquiry section" id="inquiry">
         <div className="wrap">
@@ -170,54 +124,25 @@ export default function Home({ content }) {
                 <strong>{localizedContent('moq_text') || t('moq_line')}</strong>
                 {t('moq_note')}
               </div>
+              <div className="direct-contact">
+                <p>{t('contact_direct')}</p>
+                <a href={contact.phoneHref}>
+                  <span>{t('contact_phone')}</span>
+                  <strong>{contact.phone}</strong>
+                </a>
+                <a href={contact.telegram} target="_blank" rel="noreferrer">
+                  <span>{t('contact_tg')}</span>
+                  <strong>{contact.telegramLabel}</strong>
+                </a>
+                <a href={contact.instagram} target="_blank" rel="noreferrer">
+                  <span>{t('contact_ig')}</span>
+                  <strong>{contact.instagramLabel}</strong>
+                </a>
+              </div>
             </div>
             <Reveal delay="1">
               <InquiryForm categories={cats} />
             </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* ============ CONTACT ============ */}
-      <section className="section" id="contact">
-        <div className="wrap">
-          <Reveal as="p" className="kicker">{t('contact_kicker')}</Reveal>
-          <Reveal as="h2" className="display" style={{ fontSize: 'clamp(36px,5.2vw,70px)' }} delay="1">{t('contact_title')}</Reveal>
-          <div className="contact-grid">
-            <div className="contact-rows">
-              <a className="contact-row" href={`tel:${(content.phone || '').replace(/[^+\d]/g, '')}`}>
-                <span className="k">{t('contact_phone')}</span>
-                <span className="v">{content.phone || '+998 — add in admin'}</span>
-              </a>
-              <a className="contact-row" href={content.telegram || '#'} target="_blank" rel="noreferrer">
-                <span className="k">{t('contact_tg')}</span>
-                <span className="v">{(content.telegram || '').replace('https://t.me/', '@') || '@sklv'}</span>
-              </a>
-              <a className="contact-row" href={content.instagram || '#'} target="_blank" rel="noreferrer">
-                <span className="k">{t('contact_ig')}</span>
-                <span className="v">{(content.instagram || '').replace('https://instagram.com/', '@') || '@sklv'}</span>
-              </a>
-              <a className="contact-row" href={`mailto:${content.email || ''}`}>
-                <span className="k">{t('contact_email')}</span>
-                <span className="v">{content.email || 'hello@sklv.uz'}</span>
-              </a>
-              <div className="contact-row">
-                <span className="k">{t('contact_loc')}</span>
-                <span className="v">{content.location || 'Tashkent, Uzbekistan'}</span>
-              </div>
-            </div>
-            <div className="contact-card">
-              <h3>SKLV</h3>
-              <p>{t('contact_sub')}</p>
-              <div className="contact-ctas">
-                <a className="btn wine" href={`tel:${(content.phone || '').replace(/[^+\d]/g, '')}`}>
-                  {t('contact_call')}
-                </a>
-                <a className="btn ghost" href="#inquiry" onClick={scrollTo('inquiry')}>
-                  {t('contact_send')} <span className="arr">→</span>
-                </a>
-              </div>
-            </div>
           </div>
         </div>
       </section>

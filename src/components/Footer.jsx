@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useLang } from '../lib/i18n.jsx';
+import { resolveContact } from '../lib/contact.js';
 
 export default function Footer({ content }) {
   const { t } = useLang();
   const year = new Date().getFullYear();
+  const contact = resolveContact(content);
   return (
     <footer className="footer">
       <div className="wrap">
@@ -13,10 +15,11 @@ export default function Footer({ content }) {
           <div>
             <Link to="/products">{t('nav_products')}</Link>
             <Link to="/work">{t('nav_work')}</Link>
-            <a href={content.telegram || '#'} target="_blank" rel="noreferrer">Telegram</a>
-            <a href={content.instagram || '#'} target="_blank" rel="noreferrer">Instagram</a>
+            <a href={contact.phoneHref}>{contact.phone}</a>
+            <a href={contact.telegram} target="_blank" rel="noreferrer">Telegram</a>
+            <a href={contact.instagram} target="_blank" rel="noreferrer">Instagram</a>
           </div>
-          <p>© {year} SKLV — {content.location || 'Tashkent, Uzbekistan'}</p>
+          <p>© {year} SKLV — {contact.location}</p>
         </div>
       </div>
     </footer>
