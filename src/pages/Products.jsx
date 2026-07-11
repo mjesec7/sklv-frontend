@@ -4,6 +4,7 @@ import Reveal from '../components/Reveal.jsx';
 import { useLang, localName } from '../lib/i18n.jsx';
 import { useAsync, usePageMeta } from '../lib/hooks.js';
 import { fetchCategories, fetchProducts } from '../lib/api.js';
+import { trackProductView } from '../lib/analytics.js';
 
 export default function Products({ content }) {
   const { t, lang } = useLang();
@@ -70,7 +71,7 @@ export default function Products({ content }) {
                 className="prod-card"
                 key={p.slug}
                 delay={String(i % 3)}
-                onClick={() => setSelected(p)}
+                onClick={() => { setSelected(p); trackProductView(p.slug, p.name_en); }}
               >
                 <div className="imgbox">
                   {p.images?.[0] && <img src={p.images[0]} alt={localName(p, lang)} loading="lazy" width="400" height="400" />}

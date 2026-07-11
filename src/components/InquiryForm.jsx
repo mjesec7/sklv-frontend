@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLang } from '../lib/i18n.jsx';
 import { submitInquiry } from '../lib/api.js';
+import { trackLead } from '../lib/analytics.js';
 
 const BUSINESS_KEYS = ['biz_cafe', 'biz_restaurant', 'biz_hotel', 'biz_bakery', 'biz_retail', 'biz_franchise', 'biz_beauty', 'biz_other'];
 
@@ -34,6 +35,7 @@ export default function InquiryForm() {
     setState('sending');
     try {
       await submitInquiry(fd);
+      trackLead(String(fd.get('business_type') || ''));
       setState('done');
       form.reset();
       setFiles([]);

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
+import { trackPageView } from './lib/analytics.js';
 import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import Home from './pages/Home.jsx';
@@ -13,6 +14,12 @@ export default function App() {
   const location = useLocation();
 
   useEffect(() => { fetchContent().then(setContent); }, []);
+
+  const firstView = useRef(true);
+  useEffect(() => {
+    trackPageView(location.pathname, { initial: firstView.current });
+    firstView.current = false;
+  }, [location.pathname]);
 
   /* scroll to top on route change; honor #hash section links */
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useLang } from '../lib/i18n.jsx';
 import { resolveContact } from '../lib/contact.js';
+import { trackContactClick } from '../lib/analytics.js';
 
 export default function Footer({ content }) {
   const { t } = useLang();
@@ -15,9 +16,9 @@ export default function Footer({ content }) {
           <div>
             <Link to="/products">{t('nav_products')}</Link>
             <Link to="/work">{t('nav_work')}</Link>
-            <a href={contact.phoneHref}>{contact.phone}</a>
-            <a href={contact.telegram} target="_blank" rel="noreferrer">Telegram</a>
-            <a href={contact.instagram} target="_blank" rel="noreferrer">Instagram</a>
+            <a href={contact.phoneHref} onClick={() => trackContactClick('phone')}>{contact.phone}</a>
+            <a href={contact.telegram} target="_blank" rel="noreferrer" onClick={() => trackContactClick('telegram')}>Telegram</a>
+            <a href={contact.instagram} target="_blank" rel="noreferrer" onClick={() => trackContactClick('instagram')}>Instagram</a>
           </div>
           <p>© {year} SKLV — {contact.location}</p>
         </div>
