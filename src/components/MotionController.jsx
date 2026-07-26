@@ -1,11 +1,15 @@
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-gsap.registerPlugin(ScrollTrigger);
+/* useLayoutEffect has no meaning during SSR and React warns about it there. */
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export default function MotionController({ routeKey }) {
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    /* Registered inside the effect so the plugin never touches document while
+       the server bundle is being imported. */
+    gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
     const listenerCleanups = [];
 

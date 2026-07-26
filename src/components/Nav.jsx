@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useLang } from '../lib/i18n.jsx';
-
-const LANGS = ['en', 'ru', 'uz'];
+import { useLang, useLocalizedPath } from '../lib/i18n.jsx';
+import { LANGS } from '../lib/routes.js';
 
 export default function Nav() {
   const { t, lang, setLang } = useLang();
+  const to = useLocalizedPath();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const location = useLocation();
@@ -21,37 +21,43 @@ export default function Nav() {
   useEffect(() => { setOpen(false); }, [location]);
   useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; }, [open]);
 
+  const home = to('');
   const goSection = id => e => {
     e.preventDefault();
     setOpen(false);
-    if (location.pathname !== '/') navigate(`/#${id}`);
+    if (location.pathname !== home) navigate(`${home}#${id}`);
     else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const langSwitch = extraStyle => (
+    <div className="lang-switch" style={extraStyle} role="group" aria-label="Language">
+      {LANGS.map(l => (
+        <button key={l} className={lang === l ? 'active' : ''} onClick={() => setLang(l)} lang={l}>
+          {l.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+
+  /* Packaging leads. Products first, then proof, then price. */
   const links = (
     <>
-      <a href="/#services" onClick={goSection('services')}>{t('nav_services')}</a>
-      <a href="/#process" onClick={goSection('process')}>{t('nav_process')}</a>
-      <Link to="/products">{t('nav_products')}</Link>
-      <Link to="/work">{t('nav_work')}</Link>
-      <a href="/#inquiry" onClick={goSection('inquiry')}>{t('nav_contact')}</a>
+      <Link to={to('products')}>{t('nav_products')}</Link>
+      <Link to={to('work')}>{t('nav_work')}</Link>
+      <Link to={to('pricing')}>{t('pricing_nav')}</Link>
+      <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}</a>
+      <a href={`${home}#inquiry`} onClick={goSection('inquiry')}>{t('nav_contact')}</a>
     </>
   );
 
   return (
     <>
       <header className={`nav ${scrolled ? 'scrolled' : ''}`}>
-        <Link to="/" className="nav-logo" aria-label="SKLV — home">SKL<em>V</em></Link>
+        <Link to={home} className="nav-logo" aria-label="SKLV — home">SKL<em>V</em></Link>
         <nav className="nav-links" aria-label="Primary">
           {links}
-          <a href="/#inquiry" onClick={goSection('inquiry')} className="nav-cta">{t('nav_start')}</a>
-          <div className="lang-switch" role="group" aria-label="Language">
-            {LANGS.map(l => (
-              <button key={l} className={lang === l ? 'active' : ''} onClick={() => setLang(l)}>
-                {l.toUpperCase()}
-              </button>
-            ))}
-          </div>
+          <a href={`${home}#inquiry`} onClick={goSection('inquiry')} className="nav-cta">{t('nav_start')}</a>
+          {langSwitch()}
         </nav>
         <button
           className={`nav-burger ${open ? 'open' : ''}`}
@@ -64,19 +70,13 @@ export default function Nav() {
       </header>
 
       <div className={`drawer ${open ? 'open' : ''}`}>
-        <a href="/#services" onClick={goSection('services')}>{t('nav_services')}<small>01</small></a>
-        <a href="/#process" onClick={goSection('process')}>{t('nav_process')}<small>02</small></a>
-        <Link to="/products">{t('nav_products')}<small>03</small></Link>
-        <Link to="/work">{t('nav_work')}<small>04</small></Link>
-        <a href="/#inquiry" onClick={goSection('inquiry')}>{t('nav_contact')}<small>05</small></a>
-        <a href="/#inquiry" onClick={goSection('inquiry')} className="btn wine">{t('nav_start')}</a>
-        <div className="lang-switch" style={{ alignSelf: 'flex-start', marginTop: 18 }}>
-          {LANGS.map(l => (
-            <button key={l} className={lang === l ? 'active' : ''} onClick={() => setLang(l)}>
-              {l.toUpperCase()}
-            </button>
-          ))}
-        </div>
+        <Link to={to('products')}>{t('nav_products')}<small>01</small></Link>
+        <Link to={to('work')}>{t('nav_work')}<small>02</small></Link>
+        <Link to={to('pricing')}>{t('pricing_nav')}<small>03</small></Link>
+        <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}<small>04</small></a>
+        <a href={`${home}#inquiry`} onClick={goSection('inquiry')}>{t('nav_contact')}<small>05</small></a>
+        <a href={`${home}#inquiry`} onClick={goSection('inquiry')} className="btn wine">{t('nav_start')}</a>
+        {langSwitch({ alignSelf: 'flex-start', marginTop: 18 })}
       </div>
     </>
   );

@@ -5,33 +5,61 @@ import { trackLead } from '../lib/analytics.js';
 
 const BUSINESS_KEYS = ['biz_cafe', 'biz_restaurant', 'biz_hotel', 'biz_bakery', 'biz_retail', 'biz_franchise', 'biz_beauty', 'biz_other'];
 
+/*
+ * Three fields to send: name, one way to reach you, and what you need.
+ * Everything else — company, business type, quantity, deadline, references —
+ * is real information we want, but it belongs in the conversation, not in the
+ * way of it. It stays available behind a disclosure for people who already
+ * have a spec or artwork ready.
+ *
+ * The MOQ checkbox stays required: it qualifies the lead and saves the DMs
+ * that start with someone wanting 200 cups.
+ */
 export default function InquiryForm() {
   const { t } = useLang();
   const [files, setFiles] = useState([]);
   const [state, setState] = useState('idle'); // idle | sending | done
   const [error, setError] = useState('');
   const [dragover, setDragover] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const formRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  const addFiles = list => {
-    setFiles(prev => [...prev, ...Array.from(list)].slice(0, 8));
-  };
+  const addFiles = list => setFiles(prev => [...prev, ...Array.from(list)].slice(0, 8));
   const removeFile = i => setFiles(prev => prev.filter((_, idx) => idx !== i));
+
+  /* One field accepts a handle, a phone number or an email; we work out which. */
+  const splitContact = raw => {
+    const value = String(raw || '').trim();
+    if (!value) return {};
+    if (value.includes('@') && /\.[a-z]{2,}$/i.test(value)) return { email: value };
+    if (/^[+()\d][\d\s\-()]{5,}$/.test(value)) return { phone: value };
+    return { social: value };
+  };
 
   const onSubmit = async e => {
     e.preventDefault();
     setError('');
     const form = formRef.current;
     const fd = new FormData(form);
+
     const name = String(fd.get('full_name') || '').trim();
-    const phone = String(fd.get('phone') || '').trim();
-    const email = String(fd.get('email') || '').trim();
-    if (!name || (!phone && !email)) { setError(t('f_required')); return; }
+    const reach = String(fd.get('contact') || '').trim();
+    const need = String(fd.get('message') || '').trim();
+    if (!name || !reach || !need) { setError(t('f_required_short')); return; }
     if (!fd.get('moq_ack')) { setError(t('f_moq_required')); return; }
+
+    /* Route the single contact field into whichever column it actually is, so a
+       Telegram handle lands in `social` rather than being stuffed into `phone`. */
+    const routed = splitContact(reach);
+    fd.delete('contact');
+    for (const [key, value] of Object.entries(routed)) {
+      if (!String(fd.get(key) || '').trim()) fd.set(key, value);
+    }
     fd.set('moq_ack', '1');
     fd.delete('files');
     files.forEach(f => fd.append('files', f, f.name));
+
     setState('sending');
     try {
       await submitInquiry(fd);
@@ -39,6 +67,7 @@ export default function InquiryForm() {
       setState('done');
       form.reset();
       setFiles([]);
+      setExpanded(false);
     } catch (err) {
       console.error(err);
       setState('idle');
@@ -60,71 +89,97 @@ export default function InquiryForm() {
   }
 
   return (
-    <form ref={formRef} className="form" onSubmit={onSubmit} noValidate>
-      <div className="field">
+    <form ref={formRef} className="form form-short" onSubmit={onSubmit} noValidate>
+      <div className="form-head">
+        <strong>{t('form_short_title')}</strong>
+        <span>{t('form_short_sub')}</span>
+      </div>
+
+      <div className="field full">
         <label htmlFor="inq-name">{t('f_name')} <span className="req">*</span></label>
         <input id="inq-name" name="full_name" autoComplete="name" maxLength={200} required />
       </div>
-      <div className="field">
-        <label htmlFor="inq-company">{t('f_company')}</label>
-        <input id="inq-company" name="company" autoComplete="organization" maxLength={200} />
-      </div>
-      <div className="field">
-        <label htmlFor="inq-phone">{t('f_phone')} <span className="req">*</span></label>
-        <input id="inq-phone" name="phone" type="tel" autoComplete="tel" placeholder="+998 ..." maxLength={60} />
-      </div>
-      <div className="field">
-        <label htmlFor="inq-email">{t('f_email')}</label>
-        <input id="inq-email" name="email" type="email" autoComplete="email" maxLength={200} />
-      </div>
-      <div className="field">
-        <label htmlFor="inq-social">{t('f_social')}</label>
-        <input id="inq-social" name="social" placeholder="@" maxLength={200} />
-      </div>
-      <div className="field">
-        <label htmlFor="inq-business">{t('f_business')}</label>
-        <select id="inq-business" name="business_type" defaultValue="">
-          <option value="" disabled>—</option>
-          {BUSINESS_KEYS.map(k => <option key={k} value={t(k)}>{t(k)}</option>)}
-        </select>
-      </div>
-      <div className="field">
-        <label htmlFor="inq-qty">{t('f_quantity')}</label>
-        <input id="inq-qty" name="quantity" placeholder="10 000+" maxLength={120} />
-      </div>
+
       <div className="field full">
-        <label htmlFor="inq-deadline">{t('f_deadline')}</label>
-        <input id="inq-deadline" name="deadline" maxLength={120} />
-      </div>
-      <div className="field full">
-        <label htmlFor="inq-message">{t('f_message')}</label>
-        <textarea id="inq-message" name="message" rows={4} maxLength={5000} />
+        <label htmlFor="inq-contact">{t('f_contact')} <span className="req">*</span></label>
+        <input
+          id="inq-contact" name="contact" autoComplete="tel"
+          placeholder="@username · +998 ... · you@company.uz"
+          maxLength={200} required
+          aria-describedby="inq-contact-hint"
+        />
+        <small id="inq-contact-hint" className="field-hint">{t('f_contact_hint')}</small>
       </div>
 
-      <div
-        className={`filedrop ${dragover ? 'dragover' : ''}`}
-        onClick={() => fileInputRef.current?.click()}
-        onDragOver={e => { e.preventDefault(); setDragover(true); }}
-        onDragLeave={() => setDragover(false)}
-        onDrop={e => { e.preventDefault(); setDragover(false); addFiles(e.dataTransfer.files); }}
-        role="button"
-        tabIndex={0}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click(); }}
-        aria-label={t('f_files')}
-      >
-        <strong style={{ display: 'block', marginBottom: 4 }}>{t('f_files')}</strong>
-        {t('f_files_hint')}
-        <input ref={fileInputRef} type="file" name="files" multiple accept="image/*,.pdf,.ai,.psd,.zip" onChange={e => addFiles(e.target.files)} />
-        {files.length > 0 && (
-          <div className="file-chips" onClick={e => e.stopPropagation()}>
-            {files.map((f, i) => (
-              <span key={`${f.name}-${i}`}>
-                {f.name.length > 26 ? f.name.slice(0, 24) + '…' : f.name}
-                <button type="button" aria-label={`Remove ${f.name}`} onClick={() => removeFile(i)}>×</button>
-              </span>
-            ))}
+      <div className="field full">
+        <label htmlFor="inq-message">{t('f_need')} <span className="req">*</span></label>
+        <textarea
+          id="inq-message" name="message" rows={3} maxLength={5000} required
+          placeholder={t('f_need_hint')}
+        />
+      </div>
+
+      {/* Optional depth for people who already know their spec. */}
+      <div className="form-more">
+        <button
+          type="button"
+          className="form-more-toggle"
+          onClick={() => setExpanded(v => !v)}
+          aria-expanded={expanded}
+          aria-controls="inq-more"
+        >
+          <span className={`chev ${expanded ? 'open' : ''}`} aria-hidden="true">›</span>
+          {t('f_more_toggle')}
+        </button>
+        {!expanded && <small className="field-hint">{t('f_more_hint')}</small>}
+
+        <div id="inq-more" className="form-more-panel" hidden={!expanded}>
+          <div className="field">
+            <label htmlFor="inq-company">{t('f_company')}</label>
+            <input id="inq-company" name="company" autoComplete="organization" maxLength={200} />
           </div>
-        )}
+          <div className="field">
+            <label htmlFor="inq-business">{t('f_business')}</label>
+            <select id="inq-business" name="business_type" defaultValue="">
+              <option value="">—</option>
+              {BUSINESS_KEYS.map(k => <option key={k} value={t(k)}>{t(k)}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="inq-qty">{t('f_quantity')}</label>
+            <input id="inq-qty" name="quantity" placeholder="10 000+" maxLength={120} />
+          </div>
+          <div className="field">
+            <label htmlFor="inq-deadline">{t('f_deadline')}</label>
+            <input id="inq-deadline" name="deadline" maxLength={120} />
+          </div>
+
+          <div
+            className={`filedrop ${dragover ? 'dragover' : ''}`}
+            onClick={() => fileInputRef.current?.click()}
+            onDragOver={e => { e.preventDefault(); setDragover(true); }}
+            onDragLeave={() => setDragover(false)}
+            onDrop={e => { e.preventDefault(); setDragover(false); addFiles(e.dataTransfer.files); }}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click(); }}
+            aria-label={t('f_files')}
+          >
+            <strong style={{ display: 'block', marginBottom: 4 }}>{t('f_files')}</strong>
+            {t('f_files_hint')}
+            <input ref={fileInputRef} type="file" name="files" multiple accept="image/*,.pdf,.ai,.psd,.zip" onChange={e => addFiles(e.target.files)} />
+            {files.length > 0 && (
+              <div className="file-chips" onClick={e => e.stopPropagation()}>
+                {files.map((f, i) => (
+                  <span key={`${f.name}-${i}`}>
+                    {f.name.length > 26 ? f.name.slice(0, 24) + '…' : f.name}
+                    <button type="button" aria-label={`Remove ${f.name}`} onClick={() => removeFile(i)}>×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       <label className="checkbox-row">

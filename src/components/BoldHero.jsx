@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import Reveal from './Reveal.jsx';
+import { useLocalizedPath } from '../lib/i18n.jsx';
 
 export default function BoldHero({ content, t, lang, scrollTo }) {
+  const to = useLocalizedPath();
   const localizedContent = key => content[`${key}_${lang}`] || (lang === 'en' ? content[key] : '');
   const heroTitle = localizedContent('hero_title');
 
@@ -23,22 +25,23 @@ export default function BoldHero({ content, t, lang, scrollTo }) {
               <a href="#inquiry" className="btn hero-primary" data-magnetic onClick={scrollTo('inquiry')}>
                 {t('hero_cta_start')} <span className="arr">→</span>
               </a>
-              <Link to="/work" className="btn hero-secondary">{t('hero_cta_work')}</Link>
+              <Link to={to('products')} className="btn hero-secondary">{t('cats_view_all')}</Link>
             </Reveal>
           </div>
 
           <div className="hero-stage" aria-label="SKLV branded packaging collection">
-            <Link to="/products" className="hero-stage-card hero-stage-main">
+            <Link to={to('products')} className="hero-stage-card hero-stage-main">
               <span>FULL BRAND SYSTEM</span>
-              <img src="/assets/cafe-togo.png" alt="Branded café packaging system" width="700" height="700" />
+              {/* React 18 forwards this attribute only in lowercase form. */}
+              <img src="/assets/cafe-togo.webp" alt="Branded café packaging system" width="700" height="700" fetchpriority="high" />
             </Link>
-            <Link to="/products?category=hotel-amenities" className="hero-stage-card hero-stage-small stage-hotel">
+            <Link to={to('products/hotel-amenities')} className="hero-stage-card hero-stage-small stage-hotel">
               <span>HOTEL / 01</span>
-              <img src="/assets/amenities-bottles.png" alt="Branded hotel amenities" width="360" height="360" />
+              <img src="/assets/amenities-bottles.webp" alt="Branded hotel amenities" width="360" height="360" />
             </Link>
-            <Link to="/products?category=retail-packaging" className="hero-stage-card hero-stage-small stage-retail">
+            <Link to={to('products/retail-packaging')} className="hero-stage-card hero-stage-small stage-retail">
               <span>RETAIL / 02</span>
-              <img src="/assets/hero-bags.png" alt="Luxury retail packaging" width="360" height="360" />
+              <img src="/assets/hero-bags.webp" alt="Luxury retail packaging" width="360" height="360" />
             </Link>
             <div className="hero-burst" aria-hidden="true">IDEA<br />TO<br />OBJECT</div>
           </div>

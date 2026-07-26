@@ -1,12 +1,12 @@
-import { createContext, useContext, useMemo, useState, useCallback, useEffect } from 'react';
+import { createContext, useContext, useMemo, useCallback, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { DEFAULT_LANG, pathForLang, splitLocale } from './routes.js';
 
 const dictionaries = {
   en: {
-    nav_services: 'Services',
     nav_process: 'Process',
     nav_products: 'Products',
     nav_work: 'Work',
-    nav_why: 'Why SKLV',
     nav_contact: 'Contact',
     nav_start: 'Start a project',
     hero_kicker: 'Branding · Packaging · Sourcing · Technology',
@@ -14,20 +14,10 @@ const dictionaries = {
     hero_title_2: 'you can hold.',
     hero_sub: 'SKLV creates brand identities, packaging, websites and production-ready products. We design it, build it, source it from China, and bring it to your business.',
     hero_cta_start: 'Start a project',
-    hero_cta_work: 'Explore our work',
-    hero_strip: 'From idea to package · From design to delivery',
-    hero_gallery_note: 'Objects from the SKLV production line',
     services_kicker: 'What we do',
     services_title: 'One team. The whole brand.',
     services_sub: 'SKLV is not only a design studio — it is a complete business partner: design, technology, production and delivery under one roof.',
-    svc1_title: 'Brand & Design',
-    svc1_items: 'Brand identity|Packaging concepts|Logos, menus, visual systems|Product & print-ready design',
-    svc2_title: 'Web & Tech',
     svc2_items: 'Premium websites|Online catalogues|Ordering systems|Admin panels|Digital tools for businesses',
-    svc3_title: 'Packaging & Production',
-    svc3_items: 'Paper cups|Plastic cups|Food boxes|Bags|Hotel products|Restaurant & café packaging',
-    svc4_title: 'China Sourcing & Delivery',
-    svc4_items: 'Factory sourcing|Production coordination|Quality control|Logistics|Import & delivery to Uzbekistan',
     process_kicker: 'How it works',
     process_title: 'From an idea to your doorstep.',
     step1_t: 'You send us your idea',
@@ -51,39 +41,24 @@ const dictionaries = {
     cats_cta: 'Get a free quote',
     cats_view_all: 'View full catalogue',
     work_kicker: 'Featured work',
-    work_title: 'Brands we carried from screen to shelf.',
-    work_view_all: 'View all case studies',
     work_client: 'Client',
     work_industry: 'Industry',
     work_services: 'Services',
     work_products: 'Products',
-    why_kicker: 'Why SKLV',
-    why_title: 'Statements we stand behind.',
-    why_1: 'Design that survives production.',
-    why_2: 'Packaging made for real business.',
-    why_3: 'One team for design, sourcing and delivery.',
-    why_4: 'Factories, logistics and creative direction in one place.',
-    why_5: 'Built for businesses ready to look bigger.',
-    why_6: 'From Uzbekistan to China and back to your shelves.',
     inq_kicker: 'Start here',
     inq_title: 'Tell us what you want to create.',
     inq_sub: 'Please send us a request and get a free quote for your product from our specialist, or contact us directly.',
     f_name: 'Full name',
     f_company: 'Company name',
-    f_phone: 'Phone number',
-    f_email: 'Email',
-    f_social: 'Telegram or Instagram handle',
     f_business: 'Business type',
     f_category: 'Product category',
     f_quantity: 'Approximate quantity',
     f_deadline: 'Desired deadline',
-    f_message: 'Description of your request',
     f_files: 'Reference images or files',
     f_files_hint: 'Drop files here or click to upload (images, PDF — up to 8 files)',
     f_moq_ack: 'I understand that most production orders have an MOQ of 10,000 pieces.',
     f_submit: 'Send request',
     f_sending: 'Sending…',
-    f_required: 'Please fill in your name and phone or email.',
     f_moq_required: 'Please confirm you understand the MOQ.',
     f_error: 'Something went wrong. Please try again or contact us directly.',
     success_title: 'Your project is now on our table.',
@@ -91,12 +66,7 @@ const dictionaries = {
     success_again: 'Send another request',
     biz_cafe: 'Café / coffee shop', biz_restaurant: 'Restaurant', biz_hotel: 'Hotel', biz_bakery: 'Bakery',
     biz_retail: 'Retail brand', biz_franchise: 'Franchise', biz_beauty: 'Beauty / cosmetics', biz_other: 'Other',
-    contact_kicker: 'Contact',
-    contact_title: 'Talk to a real person.',
-    contact_sub: 'Please send us a request and get a free quote for your product from our specialist, or contact us directly.',
     contact_direct: 'Or contact us directly yourself:',
-    contact_call: 'Call us',
-    contact_send: 'Send inquiry',
     contact_phone: 'Phone', contact_tg: 'Telegram', contact_ig: 'Instagram', contact_email: 'Email', contact_loc: 'Location',
     footer_line: 'Branding, packaging, sourcing and technology — from Tashkent, for brands that intend to be held.',
     products_title: 'Product catalogue',
@@ -110,23 +80,110 @@ const dictionaries = {
     products_empty: 'No products in this category yet.',
     work_page_title: 'Featured work',
     work_page_sub: 'Case studies from the SKLV studio and production line.',
-    back_home: 'Back to home',
-    loading: 'Loading…'
+
+    /* ---- packaging-led positioning ---- */
+    svc_packaging_title: 'Branded packaging',
+    svc_packaging_items: 'Paper & plastic cups|Bakery and food boxes|Kraft & retail bags|Hotel amenities|Restaurant & café packaging',
+    svc_brand_title: 'Brand & packaging design',
+    svc_brand_items: 'Brand identity|Packaging concepts|Dielines & print-ready artwork|Logos, menus, visual systems',
+    svc_production_title: 'Vetted production & quality control',
+    svc_production_items: 'Factory vetting and matching|Physical samples before the run|Colour proofs you approve|In-line quality inspection|Import, customs and delivery handled',
+    svc_web_title: 'Web & tech for business',
+    svc_web_items: 'Websites and online catalogues|Ordering systems and admin panels',
+    svc_web_note: 'A separate service line. If you came for packaging, you can ignore this one.',
+    svc_web_more: 'See web & tech services',
+
+    /* ---- trust ---- */
+    trust_kicker: 'Who you are dealing with',
+    trust_title: 'A registered company, not a phone number.',
+    trust_sub: 'You are being asked to commit to a production run. Here is what stands behind that.',
+    trust_legal: 'Registered business',
+    trust_legal_name: 'Legal entity',
+    trust_reg: 'Registration number',
+    trust_tax: 'Tax ID',
+    trust_reg_authority: 'Registered with',
+    trust_reg_date: 'Registered since',
+    trust_address: 'Office',
+    trust_bank: 'Bank',
+    trust_team_title: 'The people you will talk to',
+    trust_proof_title: 'Delivered orders',
+    trust_proof_sub: 'Shipments, samples and finished goods from real production runs.',
+    trust_refs_title: 'Businesses we produce for',
+    trust_refs_note: 'Named with their permission.',
+    trust_sourcing_title: 'What our sourcing line actually means',
+
+    /* ---- pricing ---- */
+    pricing_nav: 'Pricing',
+    pricing_title: 'How pricing works',
+    pricing_sub: 'We quote per order rather than publishing a price list, because five variables move the number more than the product does.',
+    pricing_why_title: 'Why there is no fixed price list',
+    pricing_why: 'A cup is not one price. The same 12 oz cup changes cost with the board weight, the number of print colours, the lid, the run length and the freight mode. A published price would be wrong for most orders — usually higher than what you would actually pay.',
+    pricing_factors_title: 'What moves your price',
+    pricing_f1_t: 'Quantity',
+    pricing_f1_d: 'The single biggest lever. Per-unit cost drops sharply between 10,000 and 50,000 pieces.',
+    pricing_f2_t: 'Material & weight',
+    pricing_f2_d: 'Board thickness, lining, kraft vs coated stock, recycled options.',
+    pricing_f3_t: 'Print',
+    pricing_f3_d: 'Number of colours, coverage, foil, emboss, matte or gloss lamination.',
+    pricing_f4_t: 'Size & construction',
+    pricing_f4_d: 'Custom dielines, windows, inserts and handles each add tooling or labour.',
+    pricing_f5_t: 'Freight & timing',
+    pricing_f5_d: 'Sea freight is cheapest; air costs more and lands sooner. Your deadline sets this.',
+    pricing_get_title: 'What you get, free',
+    pricing_get_1: 'An itemised quote in your currency',
+    pricing_get_2: 'Per-unit and total landed cost — including freight and customs',
+    pricing_get_3: 'Lead time for your specific deadline',
+    pricing_get_4: 'Two or three material options at different price points',
+    pricing_how_title: 'What we need from you',
+    pricing_how_1: 'What the product is (or a photo of something close)',
+    pricing_how_2: 'Roughly how many',
+    pricing_how_3: 'When you need it',
+    pricing_cta: 'Get a free quote',
+    pricing_speed: 'Quote within 24 hours on working days.',
+
+    /* ---- contact-first inquiry ---- */
+    contact_fast_title: 'Fastest way: message us on Telegram',
+    contact_fast_sub: 'Send a photo or a voice note and we will answer with questions and a quote. Most orders start this way.',
+    contact_tg_btn: 'Write on Telegram',
+    contact_call_btn: 'Call',
+    contact_or_form: 'Prefer a form? Send a request instead',
+    form_short_title: 'Send a request',
+    form_short_sub: 'Three fields. We will ask the rest in the conversation.',
+    f_contact: 'Telegram, phone or email',
+    f_contact_hint: 'However you prefer to be reached.',
+    f_need: 'What do you need?',
+    f_need_hint: 'For example: 20,000 double-wall coffee cups with our logo, by October.',
+    f_more_toggle: 'Add company details and reference files',
+    f_more_hint: 'Optional — useful if you already have artwork or a spec.',
+    f_required_short: 'Please add your name, a way to reach you, and what you need.',
+
+    /* ---- category pages ---- */
+    cat_all_products: 'All products',
+    cat_in_category: 'in this category',
+    cat_moq_note: 'Produced to order from 10,000 pieces, printed with your brand.',
+    cat_empty: 'Nothing listed here yet — ask us, we produce more than the site shows.',
+    breadcrumb_home: 'Home',
+
+    /* ---- work empty state ---- */
+    work_empty_title: 'Case studies are being prepared.',
+    work_empty_body: 'We are collecting client permissions before publishing project details and photographs. If you want to see relevant work for your business, ask us and we will send examples directly.',
+    work_empty_cta: 'Ask for examples',
+
+    /* ---- 404 ---- */
+    nf_title: 'Page not found',
+    nf_sub: 'That link does not exist. These do:',
+    nf_products: 'Product catalogue',
+    nf_home: 'Home page'
   },
   ru: {
-    nav_services: 'Услуги', nav_process: 'Процесс', nav_products: 'Продукция', nav_work: 'Кейсы', nav_why: 'Почему SKLV', nav_contact: 'Контакты', nav_start: 'Начать проект',
+    nav_process: 'Процесс', nav_products: 'Продукция', nav_work: 'Кейсы', nav_contact: 'Контакты', nav_start: 'Начать проект',
     hero_kicker: 'Брендинг · Упаковка · Производство · Технологии',
     hero_title_1: 'Бренды, которые', hero_title_2: 'можно держать в руках.',
     hero_sub: 'SKLV создаёт айдентику, упаковку, сайты и готовые к производству продукты. Мы проектируем, разрабатываем, производим в Китае и доставляем вашему бизнесу.',
-    hero_cta_start: 'Начать проект', hero_cta_work: 'Смотреть работы',
-    hero_strip: 'От идеи до упаковки · От дизайна до доставки',
-    hero_gallery_note: 'Объекты с производственной линии SKLV',
+    hero_cta_start: 'Начать проект', 
     services_kicker: 'Что мы делаем', services_title: 'Одна команда. Весь бренд.',
     services_sub: 'SKLV — не просто студия дизайна, а полноценный бизнес-партнёр: дизайн, технологии, производство и доставка под одной крышей.',
-    svc1_title: 'Бренд и дизайн', svc1_items: 'Айдентика|Концепции упаковки|Логотипы, меню, визуальные системы|Дизайн продукта и печати',
-    svc2_title: 'Веб и технологии', svc2_items: 'Премиальные сайты|Онлайн-каталоги|Системы заказов|Админ-панели|Цифровые инструменты для бизнеса',
-    svc3_title: 'Упаковка и производство', svc3_items: 'Бумажные стаканы|Пластиковые стаканы|Коробки для еды|Пакеты|Продукция для отелей|Упаковка для ресторанов и кафе',
-    svc4_title: 'Производство в Китае и доставка', svc4_items: 'Подбор фабрик|Координация производства|Контроль качества|Логистика|Импорт и доставка в Узбекистан',
+    svc2_items: 'Премиальные сайты|Онлайн-каталоги|Системы заказов|Админ-панели|Цифровые инструменты для бизнеса',
     process_kicker: 'Как это работает', process_title: 'От идеи до вашей двери.',
     step1_t: 'Вы присылаете идею', step1_d: 'Эскиз, референс, голосовое сообщение — что угодно. Мы превращаем замысел в бриф.',
     step2_t: 'Мы создаём дизайн и технические файлы', step2_d: 'Айдентика, вырубка упаковки, макеты для печати — с вашим согласованием на каждом этапе.',
@@ -140,32 +197,22 @@ const dictionaries = {
     cats_sub: 'Всё, что ниже, производится под заказ с вашим брендом — SKLV находит, печатает и импортирует.',
     cats_pricing: 'Цена зависит от размера, материала, печати, тиража и логистики. Отправьте заявку, и наш специалист бесплатно подготовит расчёт.',
     cats_cta: 'Получить бесплатный расчёт', cats_view_all: 'Смотреть весь каталог',
-    work_kicker: 'Избранные работы', work_title: 'Бренды, которые мы довели от экрана до полки.',
-    work_view_all: 'Все кейсы', work_client: 'Клиент', work_industry: 'Отрасль', work_services: 'Услуги', work_products: 'Продукция',
-    why_kicker: 'Почему SKLV', why_title: 'Принципы, за которые мы отвечаем.',
-    why_1: 'Дизайн, который переживает производство.',
-    why_2: 'Упаковка для реального бизнеса.',
-    why_3: 'Одна команда: дизайн, производство, доставка.',
-    why_4: 'Фабрики, логистика и креатив в одном месте.',
-    why_5: 'Для бизнеса, готового выглядеть крупнее.',
-    why_6: 'Из Узбекистана в Китай — и обратно на ваши полки.',
+    work_kicker: 'Избранные работы', 
+    work_client: 'Клиент', work_industry: 'Отрасль', work_services: 'Услуги', work_products: 'Продукция',
     inq_kicker: 'Начните здесь', inq_title: 'Расскажите, что вы хотите создать.',
     inq_sub: 'Пожалуйста, отправьте заявку и получите бесплатный расчёт на ваш продукт от нашего специалиста, или свяжитесь с нами напрямую.',
-    f_name: 'Имя и фамилия', f_company: 'Название компании', f_phone: 'Телефон', f_email: 'Email',
-    f_social: 'Telegram или Instagram', f_business: 'Тип бизнеса', f_category: 'Категория продукции',
-    f_quantity: 'Примерное количество', f_deadline: 'Желаемый срок', f_message: 'Описание запроса',
+    f_name: 'Имя и фамилия', f_company: 'Название компании', 
+    f_business: 'Тип бизнеса', f_category: 'Категория продукции',
+    f_quantity: 'Примерное количество', f_deadline: 'Желаемый срок', 
     f_files: 'Референсы или файлы', f_files_hint: 'Перетащите файлы или нажмите для загрузки (изображения, PDF — до 8 файлов)',
     f_moq_ack: 'Я понимаю, что минимальный тираж большинства заказов — 10 000 штук.',
     f_submit: 'Отправить заявку', f_sending: 'Отправка…',
-    f_required: 'Заполните имя и телефон или email.', f_moq_required: 'Подтвердите, что вы ознакомлены с минимальным тиражом.',
+    f_moq_required: 'Подтвердите, что вы ознакомлены с минимальным тиражом.',
     f_error: 'Что-то пошло не так. Попробуйте снова или свяжитесь с нами напрямую.',
     success_title: 'Ваш проект уже на нашем столе.', success_sub: 'Ваша заявка уже во входящих SKLV. Специалист скоро свяжется с вами.', success_again: 'Отправить ещё одну заявку',
     biz_cafe: 'Кафе / кофейня', biz_restaurant: 'Ресторан', biz_hotel: 'Отель', biz_bakery: 'Пекарня',
     biz_retail: 'Ритейл-бренд', biz_franchise: 'Франшиза', biz_beauty: 'Косметика', biz_other: 'Другое',
-    contact_kicker: 'Контакты', contact_title: 'Поговорите с живым человеком.',
-    contact_sub: 'Пожалуйста, отправьте заявку и получите бесплатный расчёт на ваш продукт от нашего специалиста, или свяжитесь с нами напрямую.',
     contact_direct: 'Или свяжитесь с нами напрямую:',
-    contact_call: 'Позвонить', contact_send: 'Отправить заявку',
     contact_phone: 'Телефон', contact_tg: 'Telegram', contact_ig: 'Instagram', contact_email: 'Email', contact_loc: 'Локация',
     footer_line: 'Брендинг, упаковка, производство и технологии — из Ташкента, для брендов, которые хочется держать в руках.',
     products_title: 'Каталог продукции',
@@ -173,22 +220,110 @@ const dictionaries = {
     products_all: 'Все категории', products_moq: 'Мин. тираж', products_materials: 'Материалы', products_sizes: 'Размеры', products_printing: 'Печать',
     products_inquire: 'Получить бесплатный расчёт', products_empty: 'В этой категории пока нет товаров.',
     work_page_title: 'Избранные работы', work_page_sub: 'Кейсы студии и производственной линии SKLV.',
-    back_home: 'На главную', loading: 'Загрузка…'
+
+    /* ---- упаковка на первом месте ---- */
+    svc_packaging_title: 'Брендированная упаковка',
+    svc_packaging_items: 'Бумажные и пластиковые стаканы|Коробки для выпечки и еды|Крафт-пакеты и ритейл-упаковка|Гостиничные принадлежности|Упаковка для ресторанов и кафе',
+    svc_brand_title: 'Дизайн бренда и упаковки',
+    svc_brand_items: 'Айдентика|Концепции упаковки|Вырубка и макеты для печати|Логотипы, меню, визуальные системы',
+    svc_production_title: 'Проверенное производство и контроль качества',
+    svc_production_items: 'Отбор и проверка фабрик|Физические образцы до тиража|Цветопробы с вашим согласованием|Контроль качества на линии|Импорт, таможня и доставка — на нас',
+    svc_web_title: 'Веб и технологии для бизнеса',
+    svc_web_items: 'Сайты и онлайн-каталоги|Системы заказов и админ-панели',
+    svc_web_note: 'Отдельное направление. Если вы пришли за упаковкой — этот блок можно пропустить.',
+    svc_web_more: 'Посмотреть веб-услуги',
+
+    /* ---- доверие ---- */
+    trust_kicker: 'С кем вы работаете',
+    trust_title: 'Зарегистрированная компания, а не просто номер телефона.',
+    trust_sub: 'Вас просят заказать производственный тираж. Вот что стоит за этой просьбой.',
+    trust_legal: 'Зарегистрированный бизнес',
+    trust_legal_name: 'Юридическое лицо',
+    trust_reg: 'Регистрационный номер',
+    trust_tax: 'ИНН',
+    trust_reg_authority: 'Кем зарегистрировано',
+    trust_reg_date: 'Дата регистрации',
+    trust_address: 'Офис',
+    trust_bank: 'Банк',
+    trust_team_title: 'Люди, с которыми вы будете общаться',
+    trust_proof_title: 'Выполненные заказы',
+    trust_proof_sub: 'Отгрузки, образцы и готовая продукция с реальных тиражей.',
+    trust_refs_title: 'Для кого мы производим',
+    trust_refs_note: 'Указаны с их разрешения.',
+    trust_sourcing_title: 'Что на самом деле означает наша линия поставок',
+
+    /* ---- цены ---- */
+    pricing_nav: 'Цены',
+    pricing_title: 'Как формируется цена',
+    pricing_sub: 'Мы считаем цену под заказ, а не публикуем прайс, потому что пять параметров влияют на неё сильнее, чем сам товар.',
+    pricing_why_title: 'Почему нет фиксированного прайса',
+    pricing_why: 'У стакана нет одной цены. Один и тот же стакан 350 мл меняется в цене от плотности картона, количества цветов печати, крышки, тиража и способа доставки. Опубликованная цена была бы неверной для большинства заказов — и почти всегда выше той, которую вы в итоге заплатите.',
+    pricing_factors_title: 'Что влияет на вашу цену',
+    pricing_f1_t: 'Тираж',
+    pricing_f1_d: 'Главный фактор. Цена за штуку заметно падает между 10 000 и 50 000 штук.',
+    pricing_f2_t: 'Материал и плотность',
+    pricing_f2_d: 'Толщина картона, ламинация, крафт или мелованная бумага, эко-варианты.',
+    pricing_f3_t: 'Печать',
+    pricing_f3_d: 'Количество цветов, площадь запечатки, фольга, конгрев, матовая или глянцевая ламинация.',
+    pricing_f4_t: 'Размер и конструкция',
+    pricing_f4_d: 'Индивидуальная вырубка, окна, вставки и ручки добавляют оснастку или ручной труд.',
+    pricing_f5_t: 'Логистика и сроки',
+    pricing_f5_d: 'Море — дешевле всего, авиа — дороже, но быстрее. Ваш срок определяет способ.',
+    pricing_get_title: 'Что вы получаете бесплатно',
+    pricing_get_1: 'Детальный расчёт в вашей валюте',
+    pricing_get_2: 'Цену за штуку и полную стоимость с доставкой и таможней',
+    pricing_get_3: 'Срок производства под ваш дедлайн',
+    pricing_get_4: 'Два-три варианта материала в разных ценовых категориях',
+    pricing_how_title: 'Что нужно от вас',
+    pricing_how_1: 'Что за продукт (или фото чего-то похожего)',
+    pricing_how_2: 'Примерное количество',
+    pricing_how_3: 'К какому сроку',
+    pricing_cta: 'Получить бесплатный расчёт',
+    pricing_speed: 'Расчёт в течение 24 часов в рабочие дни.',
+
+    /* ---- связь в первую очередь ---- */
+    contact_fast_title: 'Быстрее всего — напишите в Telegram',
+    contact_fast_sub: 'Пришлите фото или голосовое — мы зададим вопросы и подготовим расчёт. Большинство заказов начинается именно так.',
+    contact_tg_btn: 'Написать в Telegram',
+    contact_call_btn: 'Позвонить',
+    contact_or_form: 'Удобнее форма? Отправьте заявку',
+    form_short_title: 'Отправить заявку',
+    form_short_sub: 'Три поля. Остальное спросим в переписке.',
+    f_contact: 'Telegram, телефон или email',
+    f_contact_hint: 'Как вам удобнее, чтобы мы связались.',
+    f_need: 'Что вам нужно?',
+    f_need_hint: 'Например: 20 000 двухслойных стаканов с нашим логотипом, к октябрю.',
+    f_more_toggle: 'Добавить данные компании и файлы',
+    f_more_hint: 'Необязательно — полезно, если у вас уже есть макет или спецификация.',
+    f_required_short: 'Укажите имя, способ связи и что вам нужно.',
+
+    /* ---- страницы категорий ---- */
+    cat_all_products: 'Все товары',
+    cat_in_category: 'в этой категории',
+    cat_moq_note: 'Производится под заказ от 10 000 штук, с печатью вашего бренда.',
+    cat_empty: 'Здесь пока ничего нет — напишите нам, мы производим больше, чем показано на сайте.',
+    breadcrumb_home: 'Главная',
+
+    /* ---- пустые кейсы ---- */
+    work_empty_title: 'Кейсы готовятся к публикации.',
+    work_empty_body: 'Мы получаем разрешения клиентов, прежде чем публиковать детали проектов и фотографии. Если хотите увидеть работы, релевантные вашему бизнесу, — напишите нам, отправим примеры напрямую.',
+    work_empty_cta: 'Запросить примеры',
+
+    /* ---- 404 ---- */
+    nf_title: 'Страница не найдена',
+    nf_sub: 'Такой ссылки нет. Есть эти:',
+    nf_products: 'Каталог продукции',
+    nf_home: 'Главная страница'
   },
   uz: {
-    nav_services: 'Xizmatlar', nav_process: 'Jarayon', nav_products: 'Mahsulotlar', nav_work: 'Loyihalar', nav_why: 'Nega SKLV', nav_contact: 'Aloqa', nav_start: 'Loyihani boshlash',
+    nav_process: 'Jarayon', nav_products: 'Mahsulotlar', nav_work: 'Loyihalar', nav_contact: 'Aloqa', nav_start: 'Loyihani boshlash',
     hero_kicker: 'Brending · Qadoqlash · Ishlab chiqarish · Texnologiya',
     hero_title_1: 'Qoʻlda ushlanadigan', hero_title_2: 'brendlar yaratamiz.',
     hero_sub: 'SKLV brend uslubi, qadoqlash, veb-saytlar va tayyor mahsulotlarni yaratadi. Dizayndan Xitoydagi ishlab chiqarish va yetkazib berishgacha — barchasi bir jamoada.',
-    hero_cta_start: 'Loyihani boshlash', hero_cta_work: 'Loyihalarni koʻrish',
-    hero_strip: 'Gʻoyadan qadoqqacha · Dizayndan yetkazib berishgacha',
-    hero_gallery_note: 'SKLV ishlab chiqarish liniyasidan obyektlar',
+    hero_cta_start: 'Loyihani boshlash', 
     services_kicker: 'Nima qilamiz', services_title: 'Bitta jamoa. Butun brend.',
     services_sub: 'SKLV — oddiy dizayn studiyasi emas. Dizayn, texnologiya, ishlab chiqarish va yetkazib berishni birlashtirgan biznes hamkor.',
-    svc1_title: 'Brend va dizayn', svc1_items: 'Brend identifikatsiyasi|Qadoqlash konsepsiyalari|Logotiplar, menyular, vizual tizimlar|Mahsulot va bosmaga tayyor dizayn',
-    svc2_title: 'Veb va texnologiya', svc2_items: 'Premium veb-saytlar|Onlayn kataloglar|Buyurtma tizimlari|Admin panellar|Biznes uchun raqamli vositalar',
-    svc3_title: 'Qadoqlash va ishlab chiqarish', svc3_items: 'Qogʻoz stakanlar|Plastik stakanlar|Oziq-ovqat qutilari|Paketlar|Mehmonxona mahsulotlari|Restoran va kafe qadoqlari',
-    svc4_title: 'Xitoyda ishlab chiqarish va yetkazish', svc4_items: 'Fabrika topish|Ishlab chiqarishni muvofiqlashtirish|Sifat nazorati|Logistika|Import va Oʻzbekistonga yetkazish',
+    svc2_items: 'Premium veb-saytlar|Onlayn kataloglar|Buyurtma tizimlari|Admin panellar|Biznes uchun raqamli vositalar',
     process_kicker: 'Qanday ishlaydi', process_title: 'Gʻoyadan eshigingizgacha.',
     step1_t: 'Siz gʻoyangizni yuborasiz', step1_d: 'Eskiz, namuna yoki ovozli xabar — istalgan shaklda. Biz uni aniq brifga aylantiramiz.',
     step2_t: 'Biz dizayn va texnik fayllarni tayyorlaymiz', step2_d: "Identifikatsiya, qadoq chizmalari, bosmaga tayyor maketlar — har bosqichda siz bilan kelishilgan holda.",
@@ -202,32 +337,22 @@ const dictionaries = {
     cats_sub: "Quyidagi har bir mahsulot brendingiz bilan buyurtma asosida tayyorlanadi — SKLV topadi, bosadi va import qiladi.",
     cats_pricing: 'Narx oʻlcham, material, bosma, tiraj va logistikaga bogʻliq. Soʻrov yuboring, mutaxassisimiz mahsulotingiz uchun bepul hisob-kitob tayyorlaydi.',
     cats_cta: 'Bepul narx olish', cats_view_all: 'Toʻliq katalogni koʻrish',
-    work_kicker: 'Tanlangan loyihalar', work_title: 'Ekrandan peshtaxtagacha yetkazgan brendlarimiz.',
-    work_view_all: 'Barcha loyihalar', work_client: 'Mijoz', work_industry: 'Soha', work_services: 'Xizmatlar', work_products: 'Mahsulotlar',
-    why_kicker: 'Nega SKLV', why_title: 'Biz javob beradigan tamoyillar.',
-    why_1: "Ishlab chiqarishda buzilmaydigan dizayn.",
-    why_2: 'Haqiqiy biznes uchun qadoqlash.',
-    why_3: 'Dizayn, ishlab chiqarish va yetkazish — bitta jamoa.',
-    why_4: 'Fabrikalar, logistika va kreativ bir joyda.',
-    why_5: 'Kattaroq koʻrinishga tayyor bizneslar uchun.',
-    why_6: 'Oʻzbekistondan Xitoyga — va yana peshtaxtangizga.',
+    work_kicker: 'Tanlangan loyihalar', 
+    work_client: 'Mijoz', work_industry: 'Soha', work_services: 'Xizmatlar', work_products: 'Mahsulotlar',
     inq_kicker: 'Shu yerdan boshlang', inq_title: 'Nima yaratmoqchi ekaningizni ayting.',
     inq_sub: 'Iltimos, soʻrov yuboring va mahsulotingiz uchun mutaxassisimizdan bepul narx oling yoki biz bilan bevosita bogʻlaning.',
-    f_name: 'Ism va familiya', f_company: 'Kompaniya nomi', f_phone: 'Telefon raqami', f_email: 'Email',
-    f_social: 'Telegram yoki Instagram', f_business: 'Biznes turi', f_category: 'Mahsulot toifasi',
-    f_quantity: 'Taxminiy miqdor', f_deadline: 'Kutilayotgan muddat', f_message: 'Soʻrov tavsifi',
+    f_name: 'Ism va familiya', f_company: 'Kompaniya nomi', 
+    f_business: 'Biznes turi', f_category: 'Mahsulot toifasi',
+    f_quantity: 'Taxminiy miqdor', f_deadline: 'Kutilayotgan muddat', 
     f_files: 'Namuna rasmlar yoki fayllar', f_files_hint: "Fayllarni shu yerga tashlang yoki yuklash uchun bosing (rasm, PDF — 8 tagacha)",
     f_moq_ack: 'Koʻpchilik buyurtmalarning minimal tiraji 10 000 dona ekanini tushunaman.',
     f_submit: 'Soʻrov yuborish', f_sending: 'Yuborilmoqda…',
-    f_required: 'Ismingiz va telefon yoki emailingizni kiriting.', f_moq_required: 'Minimal tiraj bilan tanishganingizni tasdiqlang.',
+    f_moq_required: 'Minimal tiraj bilan tanishganingizni tasdiqlang.',
     f_error: 'Xatolik yuz berdi. Qayta urinib koʻring yoki biz bilan bevosita bogʻlaning.',
     success_title: 'Loyihangiz endi bizning stolimizda.', success_sub: 'Soʻrovingiz SKLV inboxiga tushdi. Mutaxassis tez orada siz bilan bogʻlanadi.', success_again: 'Yana soʻrov yuborish',
     biz_cafe: 'Kafe / qahvaxona', biz_restaurant: 'Restoran', biz_hotel: 'Mehmonxona', biz_bakery: 'Nonvoyxona',
     biz_retail: 'Chakana brend', biz_franchise: 'Franshiza', biz_beauty: 'Kosmetika', biz_other: 'Boshqa',
-    contact_kicker: 'Aloqa', contact_title: 'Biz bilan bevosita bogʻlaning.',
-    contact_sub: 'Iltimos, soʻrov yuboring va mahsulotingiz uchun mutaxassisimizdan bepul narx oling yoki biz bilan bevosita bogʻlaning.',
     contact_direct: 'Yoki bevosita bogʻlaning:',
-    contact_call: 'Qoʻngʻiroq qilish', contact_send: 'Soʻrov yuborish',
     contact_phone: 'Telefon', contact_tg: 'Telegram', contact_ig: 'Instagram', contact_email: 'Email', contact_loc: 'Manzil',
     footer_line: 'Brending, qadoqlash, ishlab chiqarish va texnologiya — Toshkentdan, qoʻlda ushlashga arziydigan brendlar uchun.',
     products_title: 'Mahsulotlar katalogi',
@@ -235,31 +360,143 @@ const dictionaries = {
     products_all: 'Barcha toifalar', products_moq: 'Min. tiraj', products_materials: 'Materiallar', products_sizes: 'Oʻlchamlar', products_printing: 'Bosma',
     products_inquire: 'Bepul narx olish', products_empty: 'Bu toifada hozircha mahsulot yoʻq.',
     work_page_title: 'Tanlangan loyihalar', work_page_sub: 'SKLV studiyasi va ishlab chiqarish liniyasidan loyihalar.',
-    back_home: 'Bosh sahifaga', loading: 'Yuklanmoqda…'
+
+    /* ---- qadoqlash birinchi o'rinda ---- */
+    svc_packaging_title: 'Brendlangan qadoqlash',
+    svc_packaging_items: 'Qogʻoz va plastik stakanlar|Non va oziq-ovqat qutilari|Kraft va chakana paketlar|Mehmonxona buyumlari|Restoran va kafe qadoqlari',
+    svc_brand_title: 'Brend va qadoq dizayni',
+    svc_brand_items: 'Brend identifikatsiyasi|Qadoqlash konsepsiyalari|Chizmalar va bosmaga tayyor maketlar|Logotiplar, menyular, vizual tizimlar',
+    svc_production_title: 'Tekshirilgan ishlab chiqarish va sifat nazorati',
+    svc_production_items: 'Fabrikalarni tanlash va tekshirish|Tirajdan oldin jismoniy namunalar|Siz tasdiqlaydigan rang sinovlari|Liniyada sifat nazorati|Import, bojxona va yetkazib berish bizda',
+    svc_web_title: 'Biznes uchun veb va texnologiya',
+    svc_web_items: 'Veb-saytlar va onlayn kataloglar|Buyurtma tizimlari va admin panellar',
+    svc_web_note: 'Alohida yoʻnalish. Agar qadoqlash uchun kelgan boʻlsangiz, bu blokni oʻtkazib yuborishingiz mumkin.',
+    svc_web_more: 'Veb xizmatlarni koʻrish',
+
+    /* ---- ishonch ---- */
+    trust_kicker: 'Kim bilan ishlayapsiz',
+    trust_title: 'Roʻyxatdan oʻtgan kompaniya, shunchaki telefon raqami emas.',
+    trust_sub: 'Sizdan ishlab chiqarish tiraji buyurtma qilish soʻralmoqda. Buning ortida nima turadi.',
+    trust_legal: 'Roʻyxatdan oʻtgan biznes',
+    trust_legal_name: 'Yuridik shaxs',
+    trust_reg: 'Roʻyxatga olish raqami',
+    trust_tax: 'STIR',
+    trust_reg_authority: 'Kim tomonidan roʻyxatga olingan',
+    trust_reg_date: 'Roʻyxatga olingan sana',
+    trust_address: 'Ofis',
+    trust_bank: 'Bank',
+    trust_team_title: 'Siz gaplashadigan odamlar',
+    trust_proof_title: 'Bajarilgan buyurtmalar',
+    trust_proof_sub: 'Haqiqiy tirajlardan yuklar, namunalar va tayyor mahsulotlar.',
+    trust_refs_title: 'Biz kim uchun ishlab chiqaramiz',
+    trust_refs_note: 'Ularning roziligi bilan koʻrsatilgan.',
+    trust_sourcing_title: 'Bizning yetkazib berish liniyamiz aslida nimani anglatadi',
+
+    /* ---- narxlar ---- */
+    pricing_nav: 'Narxlar',
+    pricing_title: 'Narx qanday shakllanadi',
+    pricing_sub: 'Biz narxni har bir buyurtma uchun hisoblaymiz, chunki beshta parametr narxga mahsulotning oʻzidan koʻra kuchli taʼsir qiladi.',
+    pricing_why_title: 'Nega qatʼiy narxlar roʻyxati yoʻq',
+    pricing_why: 'Stakanning bitta narxi yoʻq. Xuddi shu 350 ml stakan karton zichligi, bosma ranglar soni, qopqoq, tiraj va yetkazib berish usuliga qarab oʻzgaradi. Eʼlon qilingan narx koʻpchilik buyurtmalar uchun notoʻgʻri boʻlardi — va deyarli har doim siz toʻlaydigan narxdan yuqori.',
+    pricing_factors_title: 'Narxingizga nima taʼsir qiladi',
+    pricing_f1_t: 'Tiraj',
+    pricing_f1_d: 'Asosiy omil. Dona narxi 10 000 va 50 000 dona orasida sezilarli tushadi.',
+    pricing_f2_t: 'Material va zichlik',
+    pricing_f2_d: 'Karton qalinligi, laminatsiya, kraft yoki qoplamali qogʻoz, eko variantlar.',
+    pricing_f3_t: 'Bosma',
+    pricing_f3_d: 'Ranglar soni, qoplama maydoni, folga, konvrev, mat yoki yaltiroq laminatsiya.',
+    pricing_f4_t: 'Oʻlcham va konstruksiya',
+    pricing_f4_d: 'Maxsus chizma, oyna, qoʻshimchalar va tutqichlar qoʻshimcha xarajat qoʻshadi.',
+    pricing_f5_t: 'Logistika va muddat',
+    pricing_f5_d: 'Dengiz — eng arzon, havo — qimmatroq, lekin tezroq. Muddatingiz usulni belgilaydi.',
+    pricing_get_title: 'Bepul nima olasiz',
+    pricing_get_1: 'Valyutangizda batafsil hisob-kitob',
+    pricing_get_2: 'Dona narxi va yetkazib berish bilan toʻliq qiymat',
+    pricing_get_3: 'Sizning muddatingiz uchun ishlab chiqarish vaqti',
+    pricing_get_4: 'Turli narx toifalarida ikki-uch material varianti',
+    pricing_how_title: 'Sizdan nima kerak',
+    pricing_how_1: 'Qanday mahsulot (yoki oʻxshash narsaning surati)',
+    pricing_how_2: 'Taxminan qancha',
+    pricing_how_3: 'Qaysi muddatga',
+    pricing_cta: 'Bepul hisob-kitob olish',
+    pricing_speed: 'Ish kunlari 24 soat ichida hisob-kitob.',
+
+    /* ---- avval aloqa ---- */
+    contact_fast_title: 'Eng tezi — Telegramga yozing',
+    contact_fast_sub: 'Surat yoki ovozli xabar yuboring — savollar beramiz va hisob-kitob tayyorlaymiz. Koʻpchilik buyurtmalar shundan boshlanadi.',
+    contact_tg_btn: 'Telegramga yozish',
+    contact_call_btn: 'Qoʻngʻiroq qilish',
+    contact_or_form: 'Forma qulayroqmi? Soʻrov yuboring',
+    form_short_title: 'Soʻrov yuborish',
+    form_short_sub: 'Uchta maydon. Qolganini yozishmada soʻraymiz.',
+    f_contact: 'Telegram, telefon yoki email',
+    f_contact_hint: 'Sizga qulay boʻlgan usulda bogʻlanamiz.',
+    f_need: 'Sizga nima kerak?',
+    f_need_hint: 'Masalan: logotipimiz bilan 20 000 ikki qatlamli stakan, oktabrga.',
+    f_more_toggle: 'Kompaniya maʼlumotlari va fayllarni qoʻshish',
+    f_more_hint: 'Majburiy emas — agar maket yoki spetsifikatsiya boʻlsa, foydali.',
+    f_required_short: 'Ismingiz, aloqa usuli va nima kerakligini koʻrsating.',
+
+    /* ---- toifa sahifalari ---- */
+    cat_all_products: 'Barcha mahsulotlar',
+    cat_in_category: 'bu toifada',
+    cat_moq_note: '10 000 donadan buyurtma asosida, brendingiz bosmasi bilan ishlab chiqariladi.',
+    cat_empty: 'Hozircha bu yerda hech narsa yoʻq — bizga yozing, biz saytda koʻrsatilganidan koʻproq ishlab chiqaramiz.',
+    breadcrumb_home: 'Bosh sahifa',
+
+    /* ---- boʻsh loyihalar ---- */
+    work_empty_title: 'Loyihalar nashrga tayyorlanmoqda.',
+    work_empty_body: 'Loyiha tafsilotlari va suratlarini nashr qilishdan oldin mijozlardan ruxsat olamiz. Biznesingizga mos ishlarni koʻrmoqchi boʻlsangiz — bizga yozing, namunalarni bevosita yuboramiz.',
+    work_empty_cta: 'Namunalar soʻrash',
+
+    /* ---- 404 ---- */
+    nf_title: 'Sahifa topilmadi',
+    nf_sub: 'Bunday havola yoʻq. Bular bor:',
+    nf_products: 'Mahsulotlar katalogi',
+    nf_home: 'Bosh sahifa'
   }
 };
 
 const LangContext = createContext(null);
 
+/*
+ * Language is derived from the URL, not from localStorage. The server has no
+ * localStorage, and a language held only in browser state cannot be crawled,
+ * linked or given an hreflang tag. Switching language navigates.
+ */
 export function LangProvider({ children }) {
-  const [lang, setLangState] = useState(() => localStorage.getItem('sklv-lang') || 'en');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const lang = splitLocale(location.pathname).lang;
+
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dataset.lang = lang;
+    /* Remembered only to pick a landing language on a bare visit to "/". */
+    try { localStorage.setItem('sklv-lang', lang); } catch { /* private mode */ }
   }, [lang]);
-  const setLang = useCallback(l => {
-    setLangState(l);
-    localStorage.setItem('sklv-lang', l);
-  }, []);
+
+  const setLang = useCallback(next => {
+    if (next === lang) return;
+    navigate(pathForLang(location.pathname, next) + location.search + location.hash);
+  }, [lang, location.pathname, location.search, location.hash, navigate]);
+
   const value = useMemo(() => ({
     lang,
     setLang,
-    t: key => dictionaries[lang]?.[key] ?? dictionaries.en[key] ?? key
+    t: key => dictionaries[lang]?.[key] ?? dictionaries[DEFAULT_LANG][key] ?? key
   }), [lang, setLang]);
+
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 
 export const useLang = () => useContext(LangContext);
+
+/** Language-aware link helper: to('products') → "/ru/products" when lang is ru. */
+export function useLocalizedPath() {
+  const { lang } = useLang();
+  return path => pathForLang(`/${String(path).replace(/^\/+/, '')}`, lang);
+}
 
 /** Pick a localized field from a DB record: name_en / name_ru / name_uz. */
 export function localName(record, lang) {

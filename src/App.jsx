@@ -1,19 +1,31 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { trackPageView } from './lib/analytics.js';
 import Nav from './components/Nav.jsx';
 import Footer from './components/Footer.jsx';
 import Home from './pages/Home.jsx';
 import Products from './pages/Products.jsx';
+import Category from './pages/Category.jsx';
 import Work from './pages/Work.jsx';
-import { fetchContent } from './lib/api.js';
+import WebServices from './pages/WebServices.jsx';
+import Pricing from './pages/Pricing.jsx';
+import NotFound from './pages/NotFound.jsx';
 import MotionController from './components/MotionController.jsx';
+import { LANGS, localizedPath } from './lib/routes.js';
+
+/* Every page exists once per language: "/products", "/ru/products", "/uz/products".
+   Declaring them explicitly keeps each locale a real, crawlable URL. */
+const PAGES = [
+  { path: '', element: <Home /> },
+  { path: 'products', element: <Products /> },
+  { path: 'products/:category', element: <Category /> },
+  { path: 'work', element: <Work /> },
+  { path: 'pricing', element: <Pricing /> },
+  { path: 'services/web', element: <WebServices /> }
+];
 
 export default function App() {
-  const [content, setContent] = useState({});
   const location = useLocation();
-
-  useEffect(() => { fetchContent().then(setContent); }, []);
 
   const firstView = useRef(true);
   useEffect(() => {
@@ -21,7 +33,7 @@ export default function App() {
     firstView.current = false;
   }, [location.pathname]);
 
-  /* scroll to top on route change; honor #hash section links */
+  /* Scroll to top on route change; honour #hash section links. */
   useEffect(() => {
     if (location.hash) {
       const el = document.querySelector(location.hash);
@@ -36,12 +48,16 @@ export default function App() {
       <div className="scroll-progress" aria-hidden="true" />
       <Nav />
       <Routes>
-        <Route path="/" element={<Home content={content} />} />
-        <Route path="/products" element={<Products content={content} />} />
-        <Route path="/work" element={<Work content={content} />} />
-        <Route path="*" element={<Home content={content} />} />
+        {LANGS.flatMap(lang => PAGES.map(page => (
+          <Route
+            key={`${lang}:${page.path}`}
+            path={localizedPath(page.path, lang)}
+            element={page.element}
+          />
+        )))}
+        <Route path="*" element={<NotFound />} />
       </Routes>
-      <Footer content={content} />
+      <Footer />
     </>
   );
 }

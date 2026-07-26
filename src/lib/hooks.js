@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 /** Scroll-reveal: adds .is-visible when the element enters the viewport. */
 export function useReveal() {
@@ -20,33 +20,4 @@ export function useReveal() {
     return () => io.disconnect();
   }, []);
   return ref;
-}
-
-/** Fetch-once hook with loading state. */
-export function useAsync(fn, deps = []) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    fn().then(d => { if (alive) { setData(d); setLoading(false); } });
-    return () => { alive = false; };
-  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
-  return { data, loading };
-}
-
-/** Set page title + meta description. */
-export function usePageMeta(title, description) {
-  useEffect(() => {
-    if (title) document.title = title;
-    if (description) {
-      let el = document.querySelector('meta[name="description"]');
-      if (!el) {
-        el = document.createElement('meta');
-        el.setAttribute('name', 'description');
-        document.head.appendChild(el);
-      }
-      el.setAttribute('content', description);
-    }
-  }, [title, description]);
 }

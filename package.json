@@ -4,9 +4,14 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev": "node server.js",
+    "dev:spa": "vite",
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "vite build",
+    "build:server": "vite build --ssr src/entry-server.jsx",
+    "serve": "node server.js --prod",
+    "preview": "node server.js --prod",
+    "assets:webp": "node scripts/convert-assets.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.0",
@@ -16,6 +21,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
+    "sharp": "^0.35.3",
     "vite": "^6.0.3"
   }
 }

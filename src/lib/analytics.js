@@ -1,4 +1,4 @@
-import { BASE } from './api.js';
+import { apiBase } from './api.js';
 
 /*
  * Two sinks per event: the Meta Pixel (fbq, loaded in index.html) for ad
@@ -21,8 +21,10 @@ function isNewVisitorToday() {
 }
 
 function send(event, label = '', extra = {}) {
+  /* Analytics is browser-only; during SSR there is no visitor to count. */
+  if (typeof window === 'undefined') return;
   try {
-    fetch(`${BASE}/track`, {
+    fetch(`${apiBase()}/track`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event, label, ...extra }),
