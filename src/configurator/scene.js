@@ -1,4 +1,11 @@
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js';
+let threeModulePromise;
+const artworkImageCache = new Map();
+
+function getThree() {
+  if (!threeModulePromise) threeModulePromise = import(/* @vite-ignore */ THREE_URL);
+  return threeModulePromise;
+}
 
 function hexInt(hex, fallback = 0xffffff) {
   const clean = String(hex || '').replace('#', '');
@@ -61,19 +68,26 @@ function makeStudioFace(light, warm = false, dark = false) {
 }
 
 function loadArtworkImage(src) {
-  return new Promise(resolve => {
-    if (!src) { resolve(null); return; }
+  if (!src) return Promise.resolve(null);
+  if (artworkImageCache.has(src)) return artworkImageCache.get(src);
+
+  const promise = new Promise(resolve => {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = src;
   });
+  artworkImageCache.set(src, promise);
+  if (artworkImageCache.size > 8) {
+    const oldest = artworkImageCache.keys().next().value;
+    if (oldest && oldest !== src) artworkImageCache.delete(oldest);
+  }
+  return promise;
 }
 
-async function makeArtworkCanvas(config, panel = false) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1024;
+function drawArtworkCanvas(canvas, config, panel, image) {
+  if (canvas.width !== 2048) canvas.width = 2048;
+  if (canvas.height !== 1024) canvas.height = 1024;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -85,7 +99,6 @@ async function makeArtworkCanvas(config, panel = false) {
   const safeW = right - left;
   const safeH = bottom - top;
 
-  const image = await loadArtworkImage(config.logoSrc);
   const modeFactor = config.mode === 'front' ? 0.34 : config.mode === 'wrap' ? 0.78 : 1;
   const zoneW = safeW * modeFactor;
   const zoneH = safeH;
@@ -142,6 +155,12 @@ async function makeArtworkCanvas(config, panel = false) {
   }
 
   return canvas;
+}
+
+async function makeArtworkCanvas(config, panel = false, target = null) {
+  const canvas = target || document.createElement('canvas');
+  const image = await loadArtworkImage(config.logoSrc);
+  return drawArtworkCanvas(canvas, config, panel, image);
 }
 
 function roundedRectShape(THREE, width, height, radius) {
@@ -210,10 +229,12 @@ function lidColor(value) {
 export async function mountPackagingScene({ mount, config, onStatus }) {
   let cancelled = false;
   let renderer;
-  let frame = 0;
   let resizeObserver;
+  let appearanceRevision = 0;
   const cleanups = [];
   const disposables = new Set();
+  const recolorMaterials = [];
+  const lidMaterials = [];
 
   const dispose = value => {
     if (value?.dispose) disposables.add(value);
@@ -223,7 +244,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
   onStatus?.('loading');
 
   try {
-    const THREE = await import(/* @vite-ignore */ THREE_URL);
+    const THREE = await getThree();
     if (cancelled) return () => {};
 
     const scene = new THREE.Scene();
@@ -248,11 +269,17 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
     renderer.setClearColor(0xe8e2d9, 1);
     mount.replaceChildren(renderer.domElement);
+
+    const renderNow = () => {
+      if (!cancelled && renderer) renderer.render(scene, camera);
+    };
 
     const hemi = new THREE.HemisphereLight(0xfffbf5, 0x5e554f, 2.25);
     scene.add(hemi);
@@ -349,6 +376,8 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
         envMapIntensity: 0.72
       }));
     }
+
+    recolorMaterials.push(baseMat);
 
     const printMat = dispose(new THREE.MeshPhysicalMaterial({
       map: artTex,
@@ -451,6 +480,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
         outerMaterial.bumpScale = profile === 'ripple' ? 0.055 : 0.014;
         outerMaterial.roughness = profile === 'ripple' ? 0.82 : finishRoughness;
         dispose(outerMaterial);
+        recolorMaterials.push(outerMaterial);
         add(new THREE.LatheGeometry(outerPoints, 128), outerMaterial);
       }
 
@@ -494,6 +524,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       const lm = dispose(clear
         ? new THREE.MeshPhysicalMaterial({ color, transparent:true, opacity:.38, transmission:.68, thickness:.2, roughness:.08, clearcoat:1, side:THREE.DoubleSide })
         : new THREE.MeshPhysicalMaterial({ color, roughness:.42, clearcoat:.14, side:THREE.DoubleSide }));
+      lidMaterials.push(lm);
 
       if (lid.type === 'dome') {
         add(new THREE.CylinderGeometry(radius*1.035,radius*1.035,.12,128),lm,[0,y+.055,0]);
@@ -506,6 +537,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
         add(new THREE.TorusGeometry(radius*1.025,.052,16,128),lm,[0,y+.12,0],[Math.PI/2,0,0]);
         if (['sip','sipper','flip'].includes(lid.type)) {
           const opening = dispose(new THREE.MeshStandardMaterial({color: lid.type === 'flip' ? color : 0x282423, roughness:.45}));
+          if (lid.type === 'flip') lidMaterials.push(opening);
           add(new THREE.BoxGeometry(.48,.045,.24),opening,[0,y+.13,-radius*.42],[0,0.08,0]);
           if (lid.type === 'flip') add(new THREE.BoxGeometry(.62,.055,.34),lm,[0,y+.18,-radius*.12],[0,-.12,0]);
         }
@@ -536,6 +568,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       print.rotation.y=Math.PI;
       print.renderOrder=4;
       const capMat=dispose(new THREE.MeshPhysicalMaterial({color:lidColor(config.lidColor||'white'),roughness:.48}));
+      lidMaterials.push(capMat);
       add(new THREE.CylinderGeometry(neckR*1.16,neckR*1.16,.38,96),capMat,[0,h/2+.18,0]);
       for(let i=0;i<12;i+=1){
         add(new THREE.TorusGeometry(neckR*1.13,.012,6,96),seamMat,[0,h/2+.03+i*.028,0],[Math.PI/2,0,0]);
@@ -629,6 +662,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
           color: config.pkg.profile==='rope'?0x5f4635:baseColor,
           roughness: config.pkg.profile === 'rope' ? 0.62 : 0.76
         }));
+        if (config.pkg.profile !== 'rope') recolorMaterials.push(handleMat);
         const handleZ=[d/2+.08,-d/2-.08];
         handleZ.forEach(z=>{
           const curve=new THREE.CatmullRomCurve3([
@@ -785,11 +819,18 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       lastX=e.clientX;lastY=e.clientY;
       root.rotation.y+=dx*.007;
       root.rotation.x=Math.max(-.58,Math.min(.42,root.rotation.x+dy*.0055));
+      renderNow();
     };
-    const onUp=()=>{dragging=false;};
+    const onUp=()=>{
+      if (!dragging) return;
+      dragging=false;
+      renderer.shadowMap.needsUpdate = true;
+      renderNow();
+    };
     const onWheel=e=>{
       e.preventDefault();
       camera.position.z=Math.max(maxDim*1.1,Math.min(maxDim*3.2+4,camera.position.z+e.deltaY*.0065));
+      renderNow();
     };
     canvas.addEventListener('pointerdown',onDown);
     canvas.addEventListener('pointermove',onMove);
@@ -810,17 +851,82 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       renderer.setSize(w,h,false);
       camera.aspect=w/h;
       camera.updateProjectionMatrix();
+      renderNow();
     };
     resize();
     resizeObserver=new ResizeObserver(resize);
     resizeObserver.observe(mount);
 
-    const tick=()=>{
-      if(cancelled)return;
-      renderer.render(scene,camera);
-      frame=requestAnimationFrame(tick);
+    let lastAppearance = {
+      baseColor: config.baseColor,
+      lidColor: config.lidColor,
+      logoSrc: config.logoSrc,
+      brandText: config.brandText,
+      scale: config.scale,
+      x: config.x,
+      y: config.y,
+      rotation: config.rotation
     };
-    tick();
+
+    const updateAppearance = async nextConfig => {
+      const nextAppearance = {
+        baseColor: nextConfig.baseColor,
+        lidColor: nextConfig.lidColor,
+        logoSrc: nextConfig.logoSrc,
+        brandText: nextConfig.brandText,
+        scale: nextConfig.scale,
+        x: nextConfig.x,
+        y: nextConfig.y,
+        rotation: nextConfig.rotation
+      };
+
+      const artworkChanged =
+        nextAppearance.logoSrc !== lastAppearance.logoSrc ||
+        nextAppearance.brandText !== lastAppearance.brandText ||
+        nextAppearance.scale !== lastAppearance.scale ||
+        nextAppearance.x !== lastAppearance.x ||
+        nextAppearance.y !== lastAppearance.y ||
+        nextAppearance.rotation !== lastAppearance.rotation ||
+        (
+          nextAppearance.baseColor !== lastAppearance.baseColor &&
+          (!nextAppearance.logoSrc || Boolean(nextAppearance.brandText))
+        );
+
+      const baseColorChanged = nextAppearance.baseColor !== lastAppearance.baseColor;
+      const lidColorChanged = nextAppearance.lidColor !== lastAppearance.lidColor;
+      config = nextConfig;
+
+      if (artworkChanged) {
+        const revision = ++appearanceRevision;
+        const image = await loadArtworkImage(nextConfig.logoSrc);
+        if (cancelled || revision !== appearanceRevision) return;
+        drawArtworkCanvas(artCanvas, nextConfig, false, image);
+        drawArtworkCanvas(panelArtCanvas, nextConfig, true, image);
+        artTex.needsUpdate = true;
+        panelArtTex.needsUpdate = true;
+      }
+
+      if (baseColorChanged) {
+        const nextBaseColor = hexInt(nextConfig.baseColor, hexInt(nextConfig.material?.color, 0xf4efe7));
+        recolorMaterials.forEach(material => {
+          material.color?.setHex?.(nextBaseColor);
+          material.needsUpdate = true;
+        });
+      }
+
+      if (lidColorChanged) {
+        const nextLidColor = lidColor(nextConfig.lidColor || nextConfig.lid?.colors?.[0] || 'clear');
+        lidMaterials.forEach(material => {
+          material.color?.setHex?.(nextLidColor);
+          material.needsUpdate = true;
+        });
+      }
+
+      lastAppearance = nextAppearance;
+      if (artworkChanged || baseColorChanged || lidColorChanged) renderNow();
+    };
+
+    renderNow();
     onStatus?.('ready');
 
     cleanups.push(()=>{
@@ -832,18 +938,31 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
         }
       });
     });
+
+    const destroy = () => {
+      if (cancelled) return;
+      cancelled=true;
+      appearanceRevision += 1;
+      resizeObserver?.disconnect();
+      cleanups.forEach(fn=>{ try{fn();}catch{} });
+      disposables.forEach(item=>{ try{item.dispose?.();}catch{} });
+      renderer?.dispose?.();
+      if(mount) mount.replaceChildren();
+    };
+
+    return { updateAppearance, destroy };
   } catch (error) {
     console.error('[configurator-v2]', error);
     onStatus?.('error');
   }
 
-  return () => {
-    cancelled=true;
-    cancelAnimationFrame(frame);
-    resizeObserver?.disconnect();
-    cleanups.forEach(fn=>{ try{fn();}catch{} });
-    disposables.forEach(item=>{ try{item.dispose?.();}catch{} });
-    renderer?.dispose?.();
-    if(mount) mount.replaceChildren();
+  return {
+    updateAppearance: async () => {},
+    destroy: () => {
+      cancelled = true;
+      resizeObserver?.disconnect();
+      renderer?.dispose?.();
+      if (mount) mount.replaceChildren();
+    }
   };
 }

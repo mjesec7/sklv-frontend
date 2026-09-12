@@ -226,41 +226,86 @@ const COPY = {
   }
 };
 
-function useDebouncedValue(value, delay = 110) {
-  const [debounced, setDebounced] = useState(value);
+function useThrottledValue(value, interval = 42) {
+  const [throttled, setThrottled] = useState(value);
+  const latestRef = useRef(value);
+  const timerRef = useRef(null);
+
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(value), delay);
-    return () => window.clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
+    latestRef.current = value;
+    if (timerRef.current) return;
+
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setThrottled(latestRef.current);
+    }, interval);
+  }, [value, interval]);
+
+  useEffect(() => () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+  }, []);
+
+  return throttled;
 }
 
 function Preview3D({ config, text }) {
   const mountRef = useRef(null);
+  const controllerRef = useRef(null);
   const [status, setStatus] = useState('loading');
-  const debouncedConfig = useDebouncedValue(config, 110);
+  const appearanceConfig = useThrottledValue(config, 42);
+  const latestConfigRef = useRef(config);
+  latestConfigRef.current = config;
+
+  const structuralKey = [
+    config.pkg.id,
+    config.size.id,
+    config.material.id,
+    config.lid?.id || 'no-lid',
+    config.finish.id,
+    config.printProcess?.id || 'no-print-process',
+    config.mode,
+    config.showGuides ? 'guides' : 'no-guides'
+  ].join('|');
 
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return undefined;
-    let active = true;
-    let cleanup;
 
+    let active = true;
     setStatus('loading');
+
     mountPackagingScene({
       mount,
-      config: debouncedConfig,
+      config,
       onStatus: next => { if (active) setStatus(next); }
-    }).then(fn => {
-      if (!active) fn?.();
-      else cleanup = fn;
+    }).then(controller => {
+      if (!active) {
+        controller?.destroy?.();
+        return;
+      }
+      controllerRef.current = controller;
+      controller?.updateAppearance?.(latestConfigRef.current);
     });
 
     return () => {
       active = false;
-      cleanup?.();
+      controllerRef.current?.destroy?.();
+      controllerRef.current = null;
     };
-  }, [debouncedConfig]);
+  }, [structuralKey]);
+
+  useEffect(() => {
+    controllerRef.current?.updateAppearance?.(appearanceConfig);
+  }, [
+    appearanceConfig.baseColor,
+    appearanceConfig.lidColor,
+    appearanceConfig.logoSrc,
+    appearanceConfig.brandText,
+    appearanceConfig.scale,
+    appearanceConfig.x,
+    appearanceConfig.y,
+    appearanceConfig.rotation
+  ]);
 
   return (
     <div className="cfg-three-wrap">
