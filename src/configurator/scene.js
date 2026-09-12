@@ -1,4 +1,11 @@
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js';
+let threeModulePromise;
+const artworkImageCache = new Map();
+
+function getThree() {
+  if (!threeModulePromise) threeModulePromise = import(/* @vite-ignore */ THREE_URL);
+  return threeModulePromise;
+}
 
 function hexInt(hex, fallback = 0xffffff) {
   const clean = String(hex || '').replace('#', '');
@@ -61,17 +68,20 @@ function makeStudioFace(light, warm = false, dark = false) {
 }
 
 function loadArtworkImage(src) {
-  return new Promise(resolve => {
-    if (!src) { resolve(null); return; }
+  if (!src) return Promise.resolve(null);
+  if (artworkImageCache.has(src)) return artworkImageCache.get(src);
+
+  const promise = new Promise(resolve => {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = src;
   });
+  artworkImageCache.set(src, promise);
+  return promise;
 }
 
-async function makeArtworkCanvas(config, panel = false) {
-  const canvas = document.createElement('canvas');
+function drawArtworkCanvas(canvas, config, panel, image) {
   canvas.width = 2048;
   canvas.height = 1024;
   const ctx = canvas.getContext('2d');
@@ -85,7 +95,6 @@ async function makeArtworkCanvas(config, panel = false) {
   const safeW = right - left;
   const safeH = bottom - top;
 
-  const image = await loadArtworkImage(config.logoSrc);
   const modeFactor = config.mode === 'front' ? 0.34 : config.mode === 'wrap' ? 0.78 : 1;
   const zoneW = safeW * modeFactor;
   const zoneH = safeH;
@@ -142,6 +151,12 @@ async function makeArtworkCanvas(config, panel = false) {
   }
 
   return canvas;
+}
+
+async function makeArtworkCanvas(config, panel = false, target = null) {
+  const canvas = target || document.createElement('canvas');
+  const image = await loadArtworkImage(config.logoSrc);
+  return drawArtworkCanvas(canvas, config, panel, image);
 }
 
 function roundedRectShape(THREE, width, height, radius) {
@@ -223,7 +238,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
   onStatus?.('loading');
 
   try {
-    const THREE = await import(/* @vite-ignore */ THREE_URL);
+    const THREE = await getThree();
     if (cancelled) return () => {};
 
     const scene = new THREE.Scene();
