@@ -1,4 +1,5 @@
 {
+  // Production deploy trigger: main branch is the Cloudflare production source.
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "sklv-frontend",
   "compatibility_date": "2026-09-12",
