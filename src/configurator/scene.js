@@ -70,7 +70,7 @@ function loadArtworkImage(src) {
   });
 }
 
-async function makeArtworkCanvas(config) {
+async function makeArtworkCanvas(config, panel = false) {
   const canvas = document.createElement('canvas');
   canvas.width = 2048;
   canvas.height = 1024;
@@ -78,10 +78,10 @@ async function makeArtworkCanvas(config) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const print = config.pkg.print || {};
-  const left = canvas.width * (print.sideSafe || 0.05);
-  const right = canvas.width * (1 - (print.sideSafe || 0.05));
-  const top = canvas.height * (print.topSafe || 0.08);
-  const bottom = canvas.height * (1 - (print.bottomSafe || 0.08));
+  const left = panel ? 0 : canvas.width * (print.sideSafe || 0.05);
+  const right = panel ? canvas.width : canvas.width * (1 - (print.sideSafe || 0.05));
+  const top = panel ? 0 : canvas.height * (print.topSafe || 0.08);
+  const bottom = panel ? canvas.height : canvas.height * (1 - (print.bottomSafe || 0.08));
   const safeW = right - left;
   const safeH = bottom - top;
 
@@ -280,12 +280,19 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
     ribTex.repeat.set(2.5, 1.4);
 
     const artCanvas = await makeArtworkCanvas(config);
+    const panelArtCanvas = await makeArtworkCanvas(config, true);
     if (cancelled) return () => {};
     const artTex = dispose(new THREE.CanvasTexture(artCanvas));
     artTex.colorSpace = THREE.SRGBColorSpace;
     artTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
     artTex.wrapS = THREE.RepeatWrapping;
     artTex.wrapT = THREE.ClampToEdgeWrapping;
+
+    const panelArtTex = dispose(new THREE.CanvasTexture(panelArtCanvas));
+    panelArtTex.colorSpace = THREE.SRGBColorSpace;
+    panelArtTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+    panelArtTex.wrapS = THREE.ClampToEdgeWrapping;
+    panelArtTex.wrapT = THREE.ClampToEdgeWrapping;
 
     const finishRoughness = config.finish?.roughness ?? 0.48;
     const materialType = config.material?.type || 'paper';
@@ -355,6 +362,9 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       side: THREE.DoubleSide,
       envMapIntensity: 0.8
     }));
+    const panelPrintMat = dispose(printMat.clone());
+    panelPrintMat.map = panelArtTex;
+    panelPrintMat.needsUpdate = true;
 
     const seamMat = dispose(new THREE.MeshStandardMaterial({ color: 0x8a7768, roughness: 0.9 }));
     const innerDark = dispose(new THREE.MeshStandardMaterial({ color: 0x4b443f, roughness: 0.86 }));
@@ -377,7 +387,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
     };
 
     const addPlanePrint = (w, h, position, rotation, parent = root) => {
-      const mesh = add(new THREE.PlaneGeometry(w, h, 1, 1), printMat, position, rotation, null, parent);
+      const mesh = add(new THREE.PlaneGeometry(w, h, 1, 1), panelPrintMat, position, rotation, null, parent);
       mesh.renderOrder = 5;
       return mesh;
     };
@@ -521,7 +531,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
         new THREE.Vector2(bodyR*1.006,-h*.21),
         new THREE.Vector2(bodyR*1.006,h*.19)
       ];
-      const print=add(new THREE.LatheGeometry(labelPts,128),printMat);
+      const print=add(new THREE.LatheGeometry(labelPts,128),panelPrintMat);
       print.rotation.y=Math.PI;
       print.renderOrder=4;
       const capMat=dispose(new THREE.MeshPhysicalMaterial({color:lidColor(config.lidColor||'white'),roughness:.48}));
