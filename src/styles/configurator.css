@@ -685,3 +685,25 @@
   .cfg-segment button,
   .cfg-view-tabs button { transition: none; }
 }
+
+
+/* Full-size inspection workspace; controls stay reachable on narrow screens. */
+.cfg-inspect-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:12px; position:relative; z-index:3; }
+.cfg-inspect-toolbar button { border:1px solid #cfc4b7; background:#fffaf2; color:#493f39; border-radius:8px; padding:8px 12px; cursor:pointer; font:inherit; font-size:12px; }
+.cfg-inspect-toolbar button:hover,.cfg-inspect-toolbar button.active { background:#721b2a; color:white; }
+.cfg-inspect-toolbar output { min-width:44px; text-align:center; font-size:12px; }
+.cfg-camera-tools { position:absolute; top:90px; left:12px; right:12px; }
+.cfg-flat-wrap { display:block; padding:90px 0 16px; min-height:760px; overflow:hidden; }
+.cfg-flat-wrap svg { display:block; width:100%; height:clamp(470px,65vh,850px); max-height:none; overflow:hidden; touch-action:none; user-select:none; cursor:grab; }
+.cfg-art-hit { cursor:move; }
+.cfg-flat-caption { margin:0 22px; }
+.cfg-unsafe-warning { color:#8c3910; background:#fff0d3; padding:10px; border-radius:8px; font-size:12px; line-height:1.5; }
+.cfg-three-stage canvas { touch-action:none; }
+.cfg-orbit-hint { max-width:calc(100% - 24px); text-align:center; }
+@media(max-width:640px) {
+  .cfg-flat-wrap { padding-top:75px; min-height:640px; }
+  .cfg-flat-wrap svg { height:470px; }
+  .cfg-inspect-toolbar { gap:4px; padding:8px; }
+  .cfg-inspect-toolbar button { padding:8px; font-size:11px; }
+  .cfg-camera-tools { top:78px; }
+}

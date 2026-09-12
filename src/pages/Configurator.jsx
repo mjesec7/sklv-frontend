@@ -18,6 +18,19 @@ import '../styles/configurator.css';
 
 const COPY = {
   en: {
+    moveArt: "Move artwork",
+    panSheet: "Pan sheet",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    fitView: "Fit view",
+    rotateArt: "Rotate artwork",
+    safeLock: "Keep artwork inside safe area",
+    unsafeWarning: "Advanced placement: artwork outside the safe area may be trimmed or unprintable.",
+    cameraFront: "Front",
+    cameraSide: "Side",
+    cameraTop: "Top",
+    inspectionHint: "Drag to orbit · right-drag to pan · scroll/pinch to zoom · double-click a detail to focus",
+
     kicker: 'Interactive packaging studio',
     title: 'Preview packaging',
     accent: 'before production.',
@@ -87,6 +100,19 @@ const COPY = {
     seoDesc: 'Preview branded cups, bowls, boxes, bags, pouches and holders in higher-fidelity 3D with package-specific print zones and manufacturing views.'
   },
   ru: {
+    moveArt: "Двигать макет",
+    panSheet: "Двигать лист",
+    zoomIn: "Приблизить",
+    zoomOut: "Отдалить",
+    fitView: "Вписать",
+    rotateArt: "Повернуть макет",
+    safeLock: "Ограничить безопасной зоной",
+    unsafeWarning: "Свободное размещение: макет за безопасной зоной может быть обрезан или недоступен для печати.",
+    cameraFront: "Спереди",
+    cameraSide: "Сбоку",
+    cameraTop: "Сверху",
+    inspectionHint: "Вращение: перетаскивание · панорама: правая кнопка · масштаб: колесо/жест · фокус: двойной щелчок",
+
     kicker: 'Интерактивная студия упаковки',
     title: 'Посмотрите упаковку',
     accent: 'до производства.',
@@ -156,6 +182,19 @@ const COPY = {
     seoDesc: '3D-примерка дизайна на стаканы, боулы, коробки, пакеты, паучи и холдеры с корректными зонами печати и производственными видами.'
   },
   uz: {
+    moveArt: "Dizaynni surish",
+    panSheet: "Varaqni surish",
+    zoomIn: "Yaqinlashtirish",
+    zoomOut: "Uzoqlashtirish",
+    fitView: "Sig‘dirish",
+    rotateArt: "Dizaynni burish",
+    safeLock: "Xavfsiz bosma zonasida saqlash",
+    unsafeWarning: "Erkin joylashuv: xavfsiz zonadan tashqaridagi dizayn kesilishi yoki bosilmasligi mumkin.",
+    cameraFront: "Old",
+    cameraSide: "Yon",
+    cameraTop: "Tepa",
+    inspectionHint: "Aylantirish: suring · siljitish: o‘ng tugma · masshtab: g‘ildirak/ikki barmoq · fokus: ikki marta bosing",
+
     kicker: 'Interaktiv qadoqlash studiyasi',
     title: 'Qadoqni ishlab chiqarishdan',
     accent: 'oldin ko‘ring.',
@@ -272,10 +311,12 @@ function Preview3D({ config, text }) {
     if (!mount) return undefined;
 
     let active = true;
+    const abort = new AbortController();
     setStatus('loading');
 
     mountPackagingScene({
       mount,
+      signal: abort.signal,
       config,
       onStatus: next => { if (active) setStatus(next); }
     }).then(controller => {
@@ -289,6 +330,7 @@ function Preview3D({ config, text }) {
 
     return () => {
       active = false;
+      abort.abort();
       controllerRef.current?.destroy?.();
       controllerRef.current = null;
     };
@@ -304,7 +346,8 @@ function Preview3D({ config, text }) {
     appearanceConfig.scale,
     appearanceConfig.x,
     appearanceConfig.y,
-    appearanceConfig.rotation
+    appearanceConfig.rotation,
+    appearanceConfig.safeLock
   ]);
 
   return (
@@ -312,7 +355,10 @@ function Preview3D({ config, text }) {
       <div ref={mountRef} className="cfg-three-stage" />
       {status === 'loading' && <div className="cfg-render-state">{text.rendererLoading}</div>}
       {status === 'error' && <div className="cfg-render-state error">{text.rendererFallback}</div>}
-      <div className="cfg-orbit-hint">{text.drag}</div>
+      <div className="cfg-inspect-toolbar cfg-camera-tools">
+        {[['front',text.cameraFront],['side',text.cameraSide],['top',text.cameraTop],['reset',text.fitView]].map(([id,label])=><button key={id} type="button" onClick={()=>controllerRef.current?.inspect?.(id)}>{label}</button>)}
+      </div>
+      <div className="cfg-orbit-hint">{text.inspectionHint}</div>
     </div>
   );
 }
@@ -377,6 +423,7 @@ export default function Configurator() {
   const [x, setX] = useState(0);
   const [y, setY] = useState(0);
   const [rotation, setRotation] = useState(0);
+  const [safeLock,setSafeLock]=useState(true);
   const [showGuides, setShowGuides] = useState(false);
   const [view, setView] = useState('3d');
   const [saved, setSaved] = useState(false);
@@ -463,10 +510,10 @@ export default function Configurator() {
     x,
     y,
     rotation,
-    showGuides
+    showGuides, safeLock
   }), [
     pkg, size, material, finish, lid, lidColor, printProcess, baseColor,
-    logoSrc, fileName, brandText, mode, scale, x, y, rotation, showGuides
+    logoSrc, fileName, brandText, mode, scale, x, y, rotation, showGuides, safeLock
   ]);
 
   const productName = localLabel(pkg, lang);
@@ -648,7 +695,8 @@ export default function Configurator() {
                     </button>
                   ))}
                 </div>
-                <p className="cfg-safe-note">{text.printNote}</p>
+                <label className="cfg-guide-toggle"><input type="checkbox" checked={safeLock} onChange={e=>setSafeLock(e.target.checked)}/><span>{text.safeLock}</span></label>
+                {!safeLock&&<p className="cfg-unsafe-warning" role="status">{text.unsafeWarning}</p>}
               </div>
 
               <div className="cfg-slider-list full">
@@ -658,11 +706,11 @@ export default function Configurator() {
                 </label>
                 <label>
                   <span>{text.x}<b>{x}</b></span>
-                  <input type="range" min="-80" max="80" value={x} onChange={event => setX(Number(event.target.value))} />
+                  <input type="range" min="-250" max="250" value={x} onChange={event => setX(Number(event.target.value))} />
                 </label>
                 <label>
                   <span>{text.y}<b>{y}</b></span>
-                  <input type="range" min="-75" max="75" value={y} onChange={event => setY(Number(event.target.value))} />
+                  <input type="range" min="-250" max="250" value={y} onChange={event => setY(Number(event.target.value))} />
                 </label>
                 <label>
                   <span>{text.rotation}<b>{rotation}°</b></span>
@@ -693,7 +741,7 @@ export default function Configurator() {
 
                 {view === '3d'
                   ? <Preview3D config={config} text={text} />
-                  : <DielinePreview config={config} text={text} />}
+                  : <DielinePreview config={config} text={text} onArtworkChange={next=>{if(next.x!==undefined)setX(next.x);if(next.y!==undefined)setY(next.y);if(next.rotation!==undefined)setRotation(next.rotation);}} />}
               </div>
 
               <div className="cfg-summary">
@@ -714,3 +762,4 @@ export default function Configurator() {
     </main>
   );
 }
+
