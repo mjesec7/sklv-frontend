@@ -160,7 +160,7 @@ export const PACKAGES = [
   {
     id: 'pet-bottle', group: 'cups', model: 'bottle', profile: 'bottle', flat: 'label',
     names: { en: 'PET bottle', ru: 'PET бутылка', uz: 'PET butilka' },
-    materials: [MAT.petClear, MAT.rpet], defaultMaterial: 'pet-clear',
+    materials: [MAT.petClear, MAT.rpet], defaultMaterial: 'pet-clear', requiresLid: true,
     sizes: [
       { id: '350', label: '350 ml · Ø38 cap', volume: 350, body: 62, height: 172, neck: 38 },
       { id: '500', label: '500 ml · Ø38 cap', volume: 500, body: 68, height: 205, neck: 38 },
@@ -381,7 +381,7 @@ export const PACKAGES = [
   {
     id: 'two-cup-carrier', group: 'holders', model: 'carrier', flat: 'carrier-net',
     names: { en: '2-cup carrier', ru: 'Холдер на 2 стакана', uz: '2 stakanlik holder' },
-    materials: [MAT.greyPulp, MAT.corrugated], defaultMaterial: 'grey-pulp',
+    materials: [MAT.greyPulp], defaultMaterial: 'grey-pulp',
     sizes: [
       { id: '2-90', label: '2 cups · Ø80–90 mm', cups: 2, cupRim: 90, w: 220, d: 110 },
       { id: '2-98', label: '2 cups · Ø90–98 mm', cups: 2, cupRim: 98, w: 235, d: 118 }
@@ -392,7 +392,7 @@ export const PACKAGES = [
   {
     id: 'four-cup-carrier', group: 'holders', model: 'carrier', flat: 'carrier-net',
     names: { en: '4-cup carrier', ru: 'Холдер на 4 стакана', uz: '4 stakanlik holder' },
-    materials: [MAT.greyPulp, MAT.corrugated], defaultMaterial: 'grey-pulp',
+    materials: [MAT.greyPulp], defaultMaterial: 'grey-pulp',
     sizes: [
       { id: '4-90', label: '4 cups · Ø80–90 mm', cups: 4, cupRim: 90, w: 220, d: 220 },
       { id: '4-98', label: '4 cups · Ø90–98 mm', cups: 4, cupRim: 98, w: 240, d: 240 }
