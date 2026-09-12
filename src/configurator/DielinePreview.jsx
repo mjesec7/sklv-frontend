@@ -22,12 +22,13 @@ function annularSectorPath(cx, cy, outer, inner, start, end) {
   ].join(' ');
 }
 
-function Artwork({ clipId, area, logoSrc, scale, x, y, rotation, brandText, ink = '#211c19', opacity = 1 }) {
+function Artwork({ clipId, area, logoSrc, scale, x, y, rotation, brandText, mode = 'front', ink = '#211c19', opacity = 1 }) {
   const [ax, ay, aw, ah] = area;
   const cx = ax + aw / 2 + (x / 100) * aw * 0.42;
   const cy = ay + ah / 2 + (y / 100) * ah * 0.36;
-  const w = aw * 0.55 * (scale / 100);
-  const h = ah * 0.5 * (scale / 100);
+  const coverage = mode === 'full' ? 1.08 : mode === 'wrap' ? 0.82 : 0.55;
+  const w = aw * coverage * (scale / 100);
+  const h = ah * (mode === 'full' ? 1.08 : 0.58) * (scale / 100);
 
   return (
     <g clipPath={clipId ? `url(#${clipId})` : undefined} opacity={opacity}>
@@ -38,7 +39,7 @@ function Artwork({ clipId, area, logoSrc, scale, x, y, rotation, brandText, ink 
           y={cy - h / 2}
           width={w}
           height={h}
-          preserveAspectRatio="xMidYMid meet"
+          preserveAspectRatio={mode === 'full' ? 'xMidYMid slice' : 'xMidYMid meet'}
           transform={`rotate(${rotation} ${cx} ${cy})`}
         />
       ) : (
