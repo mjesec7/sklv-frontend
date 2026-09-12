@@ -4,6 +4,11 @@
   "compatibility_date": "2026-09-12",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./worker/index.js",
+  "vars": {
+    "SSR_API_URL": "https://api.sklv.uz",
+    "API_ORIGIN": "https://api.sklv.uz",
+    "SITE_ORIGIN": "https://sklv.uz"
+  },
   "build": {
     "command": "npm run build"
   },
