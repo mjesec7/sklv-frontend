@@ -9,6 +9,7 @@ import Category from './pages/Category.jsx';
 import Work from './pages/Work.jsx';
 import WebServices from './pages/WebServices.jsx';
 import Pricing from './pages/Pricing.jsx';
+import Configurator from './pages/Configurator.jsx';
 import NotFound from './pages/NotFound.jsx';
 import MotionController from './components/MotionController.jsx';
 import { LANGS, localizedPath } from './lib/routes.js';
@@ -21,6 +22,7 @@ const PAGES = [
   { path: 'products/:category', element: <Category /> },
   { path: 'work', element: <Work /> },
   { path: 'pricing', element: <Pricing /> },
+  { path: 'configurator', element: <Configurator /> },
   { path: 'services/web', element: <WebServices /> }
 ];
 
