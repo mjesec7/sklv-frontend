@@ -608,7 +608,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       if(['twisted','rope'].includes(config.pkg.profile)){
         const handleMat=dispose(new THREE.MeshPhysicalMaterial({
           color: config.pkg.profile==='rope'?0x5f4635:baseColor,
-          roughness:config.pkg.profile==='rope'?.62:.76
+          roughness: config.pkg.profile === 'rope' ? 0.62 : 0.76
         }));
         const handleZ=[d/2+.08,-d/2-.08];
         handleZ.forEach(z=>{
@@ -619,7 +619,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
             new THREE.Vector3(w*.23,h*.73,z),
             new THREE.Vector3(w*.25,h*.38,z)
           ]);
-          add(new THREE.TubeGeometry(curve,64,config.pkg.profile==='rope'?.045:.055,10,false),handleMat);
+          add(new THREE.TubeGeometry(curve,64,config.pkg.profile === 'rope' ? 0.045 : 0.055,10,false),handleMat);
         });
       }
     };
