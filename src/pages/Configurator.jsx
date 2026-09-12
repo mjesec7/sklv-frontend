@@ -298,7 +298,17 @@ export default function Configurator() {
   const material = useMemo(() => getMaterial(pkg, materialId), [pkg, materialId]);
 
   const [finishId, setFinishId] = useState('satin');
-  const finish = useMemo(() => getFinish(finishId), [finishId]);
+  const availableFinishes = useMemo(() => {
+    const type = material.type || '';
+    if (type === 'pulp') return FINISHES.filter(item => item.id === 'matte');
+    if (type === 'corrugated' || type === 'kraft') return FINISHES.filter(item => ['matte', 'satin'].includes(item.id));
+    if (type.includes('plastic') || type === 'film') return FINISHES.filter(item => item.id !== 'soft-touch');
+    return FINISHES;
+  }, [material.type]);
+  const finish = useMemo(
+    () => availableFinishes.find(item => item.id === finishId) || availableFinishes[0] || getFinish(finishId),
+    [availableFinishes, finishId]
+  );
 
   const lids = useMemo(() => compatibleLids(pkg, size), [pkg, size]);
   const [lidId, setLidId] = useState('');
@@ -347,6 +357,12 @@ export default function Configurator() {
     const nextMaterial = getMaterial(pkg, materialId);
     setBaseColor(nextMaterial.color || '#f4efe8');
   }, [materialId, pkg]);
+
+  useEffect(() => {
+    if (!availableFinishes.some(item => item.id === finishId)) {
+      setFinishId(availableFinishes[0]?.id || 'matte');
+    }
+  }, [availableFinishes, finishId]);
 
   useEffect(() => {
     if (pkg.requiresLid) {
@@ -518,7 +534,7 @@ export default function Configurator() {
                 <div className="cfg-control-group">
                   <label htmlFor="cfg-finish">{text.finish}</label>
                   <select id="cfg-finish" value={finish.id} onChange={event => setFinishId(event.target.value)}>
-                    {FINISHES.map(item => <option key={item.id} value={item.id}>{localLabel(item, lang)}</option>)}
+                    {availableFinishes.map(item => <option key={item.id} value={item.id}>{localLabel(item, lang)}</option>)}
                   </select>
                 </div>
               </div>
