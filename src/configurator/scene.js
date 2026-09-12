@@ -225,10 +225,12 @@ function lidColor(value) {
 export async function mountPackagingScene({ mount, config, onStatus }) {
   let cancelled = false;
   let renderer;
-  let frame = 0;
   let resizeObserver;
+  let appearanceRevision = 0;
   const cleanups = [];
   const disposables = new Set();
+  const recolorMaterials = [];
+  const lidMaterials = [];
 
   const dispose = value => {
     if (value?.dispose) disposables.add(value);
@@ -268,6 +270,10 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
     renderer.toneMappingExposure = 1.06;
     renderer.setClearColor(0xe8e2d9, 1);
     mount.replaceChildren(renderer.domElement);
+
+    const renderNow = () => {
+      if (!cancelled && renderer) renderer.render(scene, camera);
+    };
 
     const hemi = new THREE.HemisphereLight(0xfffbf5, 0x5e554f, 2.25);
     scene.add(hemi);
@@ -364,6 +370,8 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
         envMapIntensity: 0.72
       }));
     }
+
+    recolorMaterials.push(baseMat);
 
     const printMat = dispose(new THREE.MeshPhysicalMaterial({
       map: artTex,
@@ -466,6 +474,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
         outerMaterial.bumpScale = profile === 'ripple' ? 0.055 : 0.014;
         outerMaterial.roughness = profile === 'ripple' ? 0.82 : finishRoughness;
         dispose(outerMaterial);
+        recolorMaterials.push(outerMaterial);
         add(new THREE.LatheGeometry(outerPoints, 128), outerMaterial);
       }
 
@@ -509,6 +518,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       const lm = dispose(clear
         ? new THREE.MeshPhysicalMaterial({ color, transparent:true, opacity:.38, transmission:.68, thickness:.2, roughness:.08, clearcoat:1, side:THREE.DoubleSide })
         : new THREE.MeshPhysicalMaterial({ color, roughness:.42, clearcoat:.14, side:THREE.DoubleSide }));
+      lidMaterials.push(lm);
 
       if (lid.type === 'dome') {
         add(new THREE.CylinderGeometry(radius*1.035,radius*1.035,.12,128),lm,[0,y+.055,0]);
@@ -521,6 +531,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
         add(new THREE.TorusGeometry(radius*1.025,.052,16,128),lm,[0,y+.12,0],[Math.PI/2,0,0]);
         if (['sip','sipper','flip'].includes(lid.type)) {
           const opening = dispose(new THREE.MeshStandardMaterial({color: lid.type === 'flip' ? color : 0x282423, roughness:.45}));
+          if (lid.type === 'flip') lidMaterials.push(opening);
           add(new THREE.BoxGeometry(.48,.045,.24),opening,[0,y+.13,-radius*.42],[0,0.08,0]);
           if (lid.type === 'flip') add(new THREE.BoxGeometry(.62,.055,.34),lm,[0,y+.18,-radius*.12],[0,-.12,0]);
         }
@@ -551,6 +562,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       print.rotation.y=Math.PI;
       print.renderOrder=4;
       const capMat=dispose(new THREE.MeshPhysicalMaterial({color:lidColor(config.lidColor||'white'),roughness:.48}));
+      lidMaterials.push(capMat);
       add(new THREE.CylinderGeometry(neckR*1.16,neckR*1.16,.38,96),capMat,[0,h/2+.18,0]);
       for(let i=0;i<12;i+=1){
         add(new THREE.TorusGeometry(neckR*1.13,.012,6,96),seamMat,[0,h/2+.03+i*.028,0],[Math.PI/2,0,0]);
@@ -644,6 +656,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
           color: config.pkg.profile==='rope'?0x5f4635:baseColor,
           roughness: config.pkg.profile === 'rope' ? 0.62 : 0.76
         }));
+        if (config.pkg.profile !== 'rope') recolorMaterials.push(handleMat);
         const handleZ=[d/2+.08,-d/2-.08];
         handleZ.forEach(z=>{
           const curve=new THREE.CatmullRomCurve3([
@@ -800,11 +813,13 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       lastX=e.clientX;lastY=e.clientY;
       root.rotation.y+=dx*.007;
       root.rotation.x=Math.max(-.58,Math.min(.42,root.rotation.x+dy*.0055));
+      renderNow();
     };
     const onUp=()=>{dragging=false;};
     const onWheel=e=>{
       e.preventDefault();
       camera.position.z=Math.max(maxDim*1.1,Math.min(maxDim*3.2+4,camera.position.z+e.deltaY*.0065));
+      renderNow();
     };
     canvas.addEventListener('pointerdown',onDown);
     canvas.addEventListener('pointermove',onMove);
@@ -825,17 +840,39 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       renderer.setSize(w,h,false);
       camera.aspect=w/h;
       camera.updateProjectionMatrix();
+      renderNow();
     };
     resize();
     resizeObserver=new ResizeObserver(resize);
     resizeObserver.observe(mount);
 
-    const tick=()=>{
-      if(cancelled)return;
-      renderer.render(scene,camera);
-      frame=requestAnimationFrame(tick);
+    const updateAppearance = async nextConfig => {
+      config = nextConfig;
+      const revision = ++appearanceRevision;
+      const image = await loadArtworkImage(nextConfig.logoSrc);
+      if (cancelled || revision !== appearanceRevision) return;
+
+      drawArtworkCanvas(artCanvas, nextConfig, false, image);
+      drawArtworkCanvas(panelArtCanvas, nextConfig, true, image);
+      artTex.needsUpdate = true;
+      panelArtTex.needsUpdate = true;
+
+      const nextBaseColor = hexInt(nextConfig.baseColor, hexInt(nextConfig.material?.color, 0xf4efe7));
+      recolorMaterials.forEach(material => {
+        material.color?.setHex?.(nextBaseColor);
+        material.needsUpdate = true;
+      });
+
+      const nextLidColor = lidColor(nextConfig.lidColor || nextConfig.lid?.colors?.[0] || 'clear');
+      lidMaterials.forEach(material => {
+        material.color?.setHex?.(nextLidColor);
+        material.needsUpdate = true;
+      });
+
+      renderNow();
     };
-    tick();
+
+    renderNow();
     onStatus?.('ready');
 
     cleanups.push(()=>{
@@ -847,18 +884,31 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
         }
       });
     });
+
+    const destroy = () => {
+      if (cancelled) return;
+      cancelled=true;
+      appearanceRevision += 1;
+      resizeObserver?.disconnect();
+      cleanups.forEach(fn=>{ try{fn();}catch{} });
+      disposables.forEach(item=>{ try{item.dispose?.();}catch{} });
+      renderer?.dispose?.();
+      if(mount) mount.replaceChildren();
+    };
+
+    return { updateAppearance, destroy };
   } catch (error) {
     console.error('[configurator-v2]', error);
     onStatus?.('error');
   }
 
-  return () => {
-    cancelled=true;
-    cancelAnimationFrame(frame);
-    resizeObserver?.disconnect();
-    cleanups.forEach(fn=>{ try{fn();}catch{} });
-    disposables.forEach(item=>{ try{item.dispose?.();}catch{} });
-    renderer?.dispose?.();
-    if(mount) mount.replaceChildren();
+  return {
+    updateAppearance: async () => {},
+    destroy: () => {
+      cancelled = true;
+      resizeObserver?.disconnect();
+      renderer?.dispose?.();
+      if (mount) mount.replaceChildren();
+    }
   };
 }
