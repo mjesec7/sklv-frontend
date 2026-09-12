@@ -19,18 +19,24 @@ function lightHex(hex) {
   return (((value>>16)&255)*299+((value>>8)&255)*587+(value&255)*114)/1000>145;
 }
 
-function makeNoiseCanvas(size = 256, ribbed = false) {
+function makeNoiseCanvas(size = 512, ribbed = false) {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   const image = ctx.createImageData(size, size);
+  const hash = (x, y) => {
+    const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+    return n - Math.floor(n);
+  };
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       const idx = (y * size + x) * 4;
-      const wave = ribbed ? Math.sin((x / size) * Math.PI * 34) * 18 : 0;
-      const grain = (Math.random() - 0.5) * (ribbed ? 22 : 30);
-      const v = Math.max(0, Math.min(255, 128 + wave + grain));
+      const broad = Math.sin(x * 0.055) * 5 + Math.sin(y * 0.039) * 4 + Math.sin((x + y) * 0.021) * 3;
+      const fibres = Math.sin(x * 0.17 + Math.sin(y * 0.035) * 2.2) * 2.5;
+      const ribs = ribbed ? (Math.sin((x / size) * Math.PI * 42) * 22 + Math.sin((x / size) * Math.PI * 84) * 4) : 0;
+      const grain = (hash(x, y) - 0.5) * (ribbed ? 13 : 16);
+      const v = Math.max(0, Math.min(255, 152 + broad + fibres + ribs + grain));
       image.data[idx] = v;
       image.data[idx + 1] = v;
       image.data[idx + 2] = v;
@@ -42,30 +48,33 @@ function makeNoiseCanvas(size = 256, ribbed = false) {
 }
 
 function makeStudioFace(light, warm = false, dark = false) {
+  const size = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
-  const gradient = ctx.createLinearGradient(0, 0, 256, 256);
+  const gradient = ctx.createLinearGradient(0, 0, size, size);
   if (dark) {
-    gradient.addColorStop(0, '#665d56');
-    gradient.addColorStop(1, '#171515');
+    gradient.addColorStop(0, '#5a5652');
+    gradient.addColorStop(1, '#151515');
   } else if (warm) {
-    gradient.addColorStop(0, '#fff8ef');
-    gradient.addColorStop(1, '#d7bfb0');
+    gradient.addColorStop(0, '#fffaf4');
+    gradient.addColorStop(1, '#d9c9be');
   } else if (light) {
     gradient.addColorStop(0, '#ffffff');
-    gradient.addColorStop(1, '#e3e6e7');
+    gradient.addColorStop(0.58, '#f5f6f6');
+    gradient.addColorStop(1, '#d9dde0');
   } else {
-    gradient.addColorStop(0, '#d9dee2');
-    gradient.addColorStop(1, '#8e979d');
+    gradient.addColorStop(0, '#e8ecee');
+    gradient.addColorStop(1, '#8c9499');
   }
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, size, size);
   if (light) {
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(32, 12, 48, 220);
-    ctx.fillStyle = '#33383b'; ctx.fillRect(94, 0, 26, 256);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(146, 48, 84, 148);
+    const k = size / 256;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(25 * k, 8 * k, 60 * k, 232 * k);
+    ctx.fillStyle = '#202326'; ctx.fillRect(101 * k, 0, 20 * k, 256 * k);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(145 * k, 34 * k, 94 * k, 172 * k);
   }
   return canvas;
 }
@@ -90,10 +99,22 @@ function loadArtworkImage(src) {
 
 function drawArtworkCanvas(canvas, config, panel, image) {
   const aspect=typeof panel==='object'?panel.aspect:typeof panel==='number'?panel:printAspect(config,panel);
-  const width=Math.round(Math.min(2048,4096*aspect)),height=Math.round(width/aspect);
+  const longEdge = typeof panel === 'object' ? 2304 : 3072;
+  let width, height;
+  if (aspect >= 1) {
+    width = longEdge;
+    height = Math.max(320, Math.round(longEdge / aspect));
+  } else {
+    height = longEdge;
+    width = Math.max(320, Math.round(longEdge * aspect));
+  }
+  width = Math.min(4096, width);
+  height = Math.min(4096, height);
   if(canvas.width!==width)canvas.width=width;
   if(canvas.height!==height)canvas.height=height;
   const ctx=canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.clearRect(0,0,canvas.width,canvas.height);
 
   const print = typeof panel==='object'?panel.print:(config.pkg.print || {});
@@ -204,7 +225,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     if (signal?.aborted) throw new Error("Scene cancelled");
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xe8e2d9);
+    scene.background = new THREE.Color(0xf2f0ed);
 
     const cube = dispose(new THREE.CubeTexture([
       makeStudioFace(true),
@@ -216,23 +237,31 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     ]));
     cube.colorSpace = THREE.SRGBColorSpace;
     cube.needsUpdate = true;
-    const pmrem = new THREE.PMREMGenerator(renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }));
+    const pmrem = new THREE.PMREMGenerator(renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
+      depth: true,
+      stencil: false,
+      powerPreference: 'high-performance'
+    }));
     const envTarget = dispose(pmrem.fromCubemap(cube));
     scene.environment = envTarget.texture;
     pmrem.dispose();
 
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.005, 200);
+    const camera = new THREE.PerspectiveCamera(31, 1, 0.005, 200);
     camera.position.set(0.2, 1.1, 9);
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const dprBoost = window.matchMedia?.('(max-width: 760px)')?.matches ? 1.12 : 1.42;
+    renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * dprBoost, 2.6));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
-    renderer.setClearColor(0xe8e2d9, 1);
+    renderer.toneMapping = THREE.AgXToneMapping || THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    renderer.setClearColor(0xf2f0ed, 1);
+    renderer.domElement.style.imageRendering = 'auto';
     if (signal?.aborted) throw new Error("Scene cancelled");
     mount.replaceChildren(renderer.domElement);
 
@@ -240,30 +269,57 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       if (!cancelled && renderer) renderer.render(scene, camera);
     };
 
-    const hemi = new THREE.HemisphereLight(0xfffbf5, 0x5e554f, 1.25);
+    const hemi = new THREE.HemisphereLight(0xfffdf9, 0x706860, 0.72);
     scene.add(hemi);
-    const key = new THREE.DirectionalLight(0xffffff, 3.2);
-    key.position.set(4.5, 7.2, 5.5);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    key.shadow.camera.near = 0.1;
-    key.shadow.camera.far = 30;
-    scene.add(key);
-    const fill = new THREE.DirectionalLight(0xdfeaff, 1.2);
-    fill.position.set(-5, 3.5, 2.5);
-    scene.add(fill);
-    const rimLight = new THREE.DirectionalLight(0xffd7c6, 1.4);
-    rimLight.position.set(2, 4, -5);
-    scene.add(rimLight);
 
-    const noiseCanvas = makeNoiseCanvas();
-    const ribCanvas = makeNoiseCanvas(256, true);
+    // A low-intensity shadow caster plus large area lights produces the soft,
+    // legible studio response used by high-end packaging mockup tools.
+    const key = new THREE.DirectionalLight(0xffffff, 1.55);
+    key.position.set(4.8, 7.8, 5.8);
+    key.castShadow = true;
+    const shadowSize = window.matchMedia?.('(max-width: 760px)')?.matches ? 2048 : 4096;
+    key.shadow.mapSize.set(shadowSize, shadowSize);
+    key.shadow.camera.near = 0.1;
+    key.shadow.camera.far = 35;
+    key.shadow.bias = -0.00022;
+    key.shadow.normalBias = 0.018;
+    key.shadow.radius = 2.8;
+    scene.add(key);
+
+    try {
+      const { RectAreaLightUniformsLib } = await import('three/addons/lights/RectAreaLightUniformsLib.js');
+      RectAreaLightUniformsLib.init();
+      const softKey = new THREE.RectAreaLight(0xffffff, 6.4, 5.8, 7.2);
+      softKey.position.set(4.5, 5.8, 4.6);
+      softKey.lookAt(0, 0.2, 0);
+      scene.add(softKey);
+      const softFill = new THREE.RectAreaLight(0xe8f1ff, 3.1, 4.2, 5.5);
+      softFill.position.set(-4.8, 2.8, 3.4);
+      softFill.lookAt(0, 0, 0);
+      scene.add(softFill);
+      const softRim = new THREE.RectAreaLight(0xffe8dc, 3.6, 3.6, 5.6);
+      softRim.position.set(2.5, 4.1, -4.8);
+      softRim.lookAt(0, 0.25, 0);
+      scene.add(softRim);
+    } catch {
+      const fill = new THREE.DirectionalLight(0xe6efff, 1.0);
+      fill.position.set(-5, 3.5, 2.5);
+      scene.add(fill);
+      const rimLight = new THREE.DirectionalLight(0xffe0d1, 1.15);
+      rimLight.position.set(2, 4, -5);
+      scene.add(rimLight);
+    }
+
+    const noiseCanvas = makeNoiseCanvas(512);
+    const ribCanvas = makeNoiseCanvas(512, true);
     const noiseTex = dispose(new THREE.CanvasTexture(noiseCanvas));
     const ribTex = dispose(new THREE.CanvasTexture(ribCanvas));
     noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
     ribTex.wrapS = ribTex.wrapT = THREE.RepeatWrapping;
-    noiseTex.repeat.set(4, 4);
-    ribTex.repeat.set(2.5, 1.4);
+    noiseTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    ribTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    noiseTex.repeat.set(5.5, 5.5);
+    ribTex.repeat.set(3.2, 1.8);
 
     const artworkImage = await loadArtworkImage(config.logoSrc);
     const artCanvas = await makeArtworkCanvas(config);
@@ -287,9 +343,12 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
 
     const preset = materialPreset(config);
     const baseMat = dispose(new THREE.MeshPhysicalMaterial({
-      ...preset, color: baseColor, side: THREE.DoubleSide,
+      ...preset,
+      color: baseColor,
+      side: THREE.DoubleSide,
       bumpMap: materialType.includes('plastic') && materialType !== 'plastic-frosted' ? null : noiseTex,
       bumpScale: preset.bumpScale || 0,
+      dithering: true
     }));
 
     recolorMaterials.push(baseMat);
@@ -305,7 +364,8 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       metalness: 0,
       side: THREE.FrontSide,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      envMapIntensity: 0.8
+      envMapIntensity: 1.05,
+      dithering: true
     }));
     const panelPrintMat = dispose(printMat.clone());
     panelPrintMat.map = panelArtTex;
@@ -502,7 +562,9 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     // Thin sheet panels with square folds. No solid volume or oversized bevels.
     const board = (w,h,position,rotation,parent=root) => {
       const t=materialType==='corrugated'?.024:.012;
-      return add(new THREE.BoxGeometry(w,h,t),baseMat,position,rotation,null,parent);
+      const radius=Math.min(.012,Math.max(.004,t*.42));
+      const bevel=Math.min(.006,Math.max(.002,t*.22));
+      return add(roundedPrismGeometry(THREE,w,h,t,radius,bevel),baseMat,position,rotation,null,parent);
     };
     const panelQuad = (corners,material=baseMat) => {
       const geo=new THREE.BufferGeometry();
@@ -740,6 +802,12 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     bbox.getCenter(center);
     root.position.sub(center);
     const maxDim=Math.max(sizeVec.x,sizeVec.y,sizeVec.z);
+    const shadowExtent=Math.max(sizeVec.x,sizeVec.z)*.72+1.1;
+    key.shadow.camera.left=-shadowExtent;
+    key.shadow.camera.right=shadowExtent;
+    key.shadow.camera.top=shadowExtent;
+    key.shadow.camera.bottom=-shadowExtent;
+    key.shadow.camera.updateProjectionMatrix();
     camera.position.set(maxDim*.11,maxDim*.12,Math.max(6.2,maxDim*2.1));
     camera.lookAt(0,0,0);
 
@@ -748,15 +816,18 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     const ground=add(new THREE.PlaneGeometry(24,24),groundMat,[0,groundY,0],[-Math.PI/2,0,0],null,scene);
     ground.receiveShadow=true;
     ground.castShadow=false;
-    const contactCanvas=document.createElement('canvas');contactCanvas.width=contactCanvas.height=128;
-    const contactCtx=contactCanvas.getContext('2d'),gradient=contactCtx.createRadialGradient(64,64,8,64,64,64);
-    gradient.addColorStop(0,'rgba(35,27,22,.19)');gradient.addColorStop(1,'rgba(35,27,22,0)');contactCtx.fillStyle=gradient;contactCtx.fillRect(0,0,128,128);
+    const contactCanvas=document.createElement('canvas');contactCanvas.width=contactCanvas.height=512;
+    const contactCtx=contactCanvas.getContext('2d'),gradient=contactCtx.createRadialGradient(256,256,24,256,256,252);
+    gradient.addColorStop(0,'rgba(28,22,18,.22)');
+    gradient.addColorStop(.46,'rgba(28,22,18,.105)');
+    gradient.addColorStop(1,'rgba(28,22,18,0)');
+    contactCtx.fillStyle=gradient;contactCtx.fillRect(0,0,512,512);
     const contactTex=dispose(new THREE.CanvasTexture(contactCanvas));
     const contactMat=dispose(new THREE.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false}));
     const contact=add(new THREE.PlaneGeometry(sizeVec.x*1.15,sizeVec.z*1.15),contactMat,[0,groundY+.005,0],[-Math.PI/2,0,0],null,scene);contact.castShadow=false;
 
 
-    const backMat=dispose(new THREE.MeshStandardMaterial({color:0xe8e2d9,roughness:1}));
+    const backMat=dispose(new THREE.MeshBasicMaterial({color:0xf2f0ed}));
     const back=add(new THREE.PlaneGeometry(24,14),backMat,[0,2.5,-6.5],null,null,scene);
     back.receiveShadow=true;
     back.castShadow=false;
@@ -805,7 +876,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       camera.updateProjectionMatrix();
       if(firstResize){
         firstResize=false;
-        const distance=Math.max(sizeVec.y,sizeVec.x/camera.aspect)/(2*Math.tan(camera.fov*Math.PI/360))*1.25+sizeVec.z*.5;
+        const distance=Math.max(sizeVec.y,sizeVec.x/camera.aspect)/(2*Math.tan(camera.fov*Math.PI/360))*1.10+sizeVec.z*.42;
         camera.position.setLength(distance);initialPosition.copy(camera.position);controls.update();
       }
       renderNow();
