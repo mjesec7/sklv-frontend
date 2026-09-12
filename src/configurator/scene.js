@@ -78,6 +78,10 @@ function loadArtworkImage(src) {
     img.src = src;
   });
   artworkImageCache.set(src, promise);
+  if (artworkImageCache.size > 8) {
+    const oldest = artworkImageCache.keys().next().value;
+    if (oldest && oldest !== src) artworkImageCache.delete(oldest);
+  }
   return promise;
 }
 
@@ -815,10 +819,14 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       lastX=e.clientX;lastY=e.clientY;
       root.rotation.y+=dx*.007;
       root.rotation.x=Math.max(-.58,Math.min(.42,root.rotation.x+dy*.0055));
+      renderNow();
+    };
+    const onUp=()=>{
+      if (!dragging) return;
+      dragging=false;
       renderer.shadowMap.needsUpdate = true;
       renderNow();
     };
-    const onUp=()=>{dragging=false;};
     const onWheel=e=>{
       e.preventDefault();
       camera.position.z=Math.max(maxDim*1.1,Math.min(maxDim*3.2+4,camera.position.z+e.deltaY*.0065));
