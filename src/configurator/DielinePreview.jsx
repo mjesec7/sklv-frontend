@@ -300,18 +300,52 @@ function TrayNet({ config, text }) {
   const s = Math.min(260 / W, 170 / D, 0.95);
   const bw = W * s, bd = D * s, wall = H * s;
   const x = 300 - bw / 2, y = 215 - bd / 2;
-  const safe = [x + bw * .1, y + bd * .1, bw * .8, bd * .8];
+
+  const frontPath = `M ${x} ${y + bd} L ${x + bw} ${y + bd} L ${x + bw - wall * .35} ${y + bd + wall} L ${x + wall * .35} ${y + bd + wall} Z`;
+  const rearPath = `M ${x} ${y} L ${x + bw} ${y} L ${x + bw - wall * .35} ${y - wall} L ${x + wall * .35} ${y - wall} Z`;
+  const leftPath = `M ${x} ${y} L ${x} ${y + bd} L ${x - wall} ${y + bd - wall * .25} L ${x - wall} ${y + wall * .25} Z`;
+  const rightPath = `M ${x + bw} ${y} L ${x + bw} ${y + bd} L ${x + bw + wall} ${y + bd - wall * .25} L ${x + bw + wall} ${y + wall * .25} Z`;
+
+  const frontSafe = [x + wall * .45, y + bd + wall * .14, bw - wall * .9, wall * .68];
+  const rearSafe = [x + wall * .45, y - wall * .82, bw - wall * .9, wall * .68];
+  const sideSafeH = Math.max(12, bd - wall * .8);
+  const leftSafe = [x - wall * .82, y + wall * .4, wall * .66, sideSafeH];
+  const rightSafe = [x + bw + wall * .16, y + wall * .4, wall * .66, sideSafeH];
+
   return (
     <g>
-      <defs><clipPath id="tray-safe"><rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} /></clipPath></defs>
+      <defs>
+        <clipPath id="tray-front"><path d={frontPath} /></clipPath>
+        <clipPath id="tray-rear"><path d={rearPath} /></clipPath>
+        <clipPath id="tray-left"><path d={leftPath} /></clipPath>
+        <clipPath id="tray-right"><path d={rightPath} /></clipPath>
+      </defs>
       <rect x={x} y={y} width={bw} height={bd} fill={baseColor} stroke={CUT} strokeWidth="2" />
-      <path d={`M ${x} ${y} L ${x + bw} ${y} L ${x + bw - wall * .35} ${y - wall} L ${x + wall * .35} ${y - wall} Z`} fill={baseColor} stroke={CUT} />
-      <path d={`M ${x} ${y + bd} L ${x + bw} ${y + bd} L ${x + bw - wall * .35} ${y + bd + wall} L ${x + wall * .35} ${y + bd + wall} Z`} fill={baseColor} stroke={CUT} />
-      <path d={`M ${x} ${y} L ${x} ${y + bd} L ${x - wall} ${y + bd - wall * .25} L ${x - wall} ${y + wall * .25} Z`} fill={baseColor} stroke={CUT} />
-      <path d={`M ${x + bw} ${y} L ${x + bw} ${y + bd} L ${x + bw + wall} ${y + bd - wall * .25} L ${x + bw + wall} ${y + wall * .25} Z`} fill={baseColor} stroke={CUT} />
+      <path d={rearPath} fill={baseColor} stroke={CUT} />
+      <path d={frontPath} fill={baseColor} stroke={CUT} />
+      <path d={leftPath} fill={baseColor} stroke={CUT} />
+      <path d={rightPath} fill={baseColor} stroke={CUT} />
       <rect x={x} y={y} width={bw} height={bd} fill="none" stroke={FOLD} strokeDasharray="6 5" />
-      <rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
-      <Artwork clipId="tray-safe" area={safe} {...config} />
+
+      <rect x={frontSafe[0]} y={frontSafe[1]} width={frontSafe[2]} height={frontSafe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+      <Artwork clipId="tray-front" area={frontSafe} {...config} />
+
+      {config.mode !== 'front' && (
+        <>
+          <rect x={rearSafe[0]} y={rearSafe[1]} width={rearSafe[2]} height={rearSafe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+          <Artwork clipId="tray-rear" area={rearSafe} {...config} />
+        </>
+      )}
+
+      {config.mode === 'full' && (
+        <>
+          <rect x={leftSafe[0]} y={leftSafe[1]} width={leftSafe[2]} height={leftSafe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+          <rect x={rightSafe[0]} y={rightSafe[1]} width={rightSafe[2]} height={rightSafe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+          <Artwork clipId="tray-left" area={leftSafe} {...config} />
+          <Artwork clipId="tray-right" area={rightSafe} {...config} />
+        </>
+      )}
+
       <text x="300" y="46" textAnchor="middle" fontSize="12" fontWeight="800" fill="#493f39">{text.trayNet}</text>
     </g>
   );
