@@ -349,8 +349,12 @@ export default function Configurator() {
   }, [materialId, pkg]);
 
   useEffect(() => {
+    if (pkg.requiresLid) {
+      if (!lids.some(item => item.id === lidId)) setLidId(lids[0]?.id || '');
+      return;
+    }
     if (!lids.some(item => item.id === lidId)) setLidId('');
-  }, [lids, lidId]);
+  }, [lids, lidId, pkg.requiresLid]);
 
   useEffect(() => {
     if (!lid) return;
@@ -524,7 +528,7 @@ export default function Configurator() {
                   <div className="cfg-control-group">
                     <label htmlFor="cfg-lid">{text.lid}</label>
                     <select id="cfg-lid" value={lid?.id || ''} onChange={event => setLidId(event.target.value)}>
-                      <option value="">{text.noLid}</option>
+                      {!pkg.requiresLid && <option value="">{text.noLid}</option>}
                       {lids.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
                     </select>
                   </div>
