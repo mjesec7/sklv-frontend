@@ -11,13 +11,15 @@
     "build:server": "vite build --ssr src/entry-server.jsx",
     "serve": "node server.js --prod",
     "preview": "node server.js --prod",
-    "assets:webp": "node scripts/convert-assets.mjs"
+    "assets:webp": "node scripts/convert-assets.mjs",
+    "test:configurator": "node --test tests/configurator.test.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-router-dom": "^6.28.0",
+    "three": "0.179.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

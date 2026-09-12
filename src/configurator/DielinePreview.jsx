@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { artworkLayout, clamp, printAspect } from './artwork.js';
+import { makeArtworkCanvas } from './scene.js';
 
 const CUT = '#2f2a26';
 const FOLD = '#81766e';
@@ -22,38 +24,49 @@ function annularSectorPath(cx, cy, outer, inner, start, end) {
   ].join(' ');
 }
 
-function Artwork({ clipId, area, logoSrc, scale, x, y, rotation, brandText, mode = 'front', ink = '#211c19', opacity = 1 }) {
-  const [ax, ay, aw, ah] = area;
-  const cx = ax + aw / 2 + (x / 100) * aw * 0.42;
-  const cy = ay + ah / 2 + (y / 100) * ah * 0.36;
-  const coverage = mode === 'full' ? 1.08 : mode === 'wrap' ? 0.82 : 0.55;
-  const w = aw * coverage * (scale / 100);
-  const h = ah * (mode === 'full' ? 1.08 : 0.58) * (scale / 100);
-
-  return (
-    <g clipPath={clipId ? `url(#${clipId})` : undefined} opacity={opacity}>
-      {logoSrc ? (
-        <image
-          href={logoSrc}
-          x={cx - w / 2}
-          y={cy - h / 2}
-          width={w}
-          height={h}
-          preserveAspectRatio={mode === 'full' ? 'xMidYMid slice' : 'xMidYMid meet'}
-          transform={`rotate(${rotation} ${cx} ${cy})`}
-        />
-      ) : (
-        <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fill={ink} opacity=".58" fontSize="18" fontWeight="800">
-          YOUR LOGO
-        </text>
-      )}
-      {brandText && (
-        <text x={cx} y={cy + h * 0.44} textAnchor="middle" fill={ink} fontSize="11" fontWeight="800">
-          {brandText.slice(0, 24)}
-        </text>
-      )}
+function Artwork({ clipId, area, ...config }) {
+  const [ratio,setRatio]=useState(2.8);
+  useEffect(()=>{if(!config.logoSrc){setRatio(2.8);return;}let active=true;const img=new Image();img.onload=()=>{if(active)setRatio(img.width/img.height);};img.src=config.logoSrc;return()=>{active=false;};},[config.logoSrc]);
+  const {cx,cy,w,h}=artworkLayout(!config.logoSrc&&config.mode==='full'?{...config,mode:'wrap'}:config,area,ratio);
+  const ink=config.ink||'#76192b';
+  return <g clipPath={config.safeLock!==false&&clipId?`url(#${clipId})`:undefined} opacity={config.opacity??1}>
+    <g data-art-area={area.join(',')} data-art-position={[(cx-area[0]-area[2]/2)/area[2]/.4*100,(cy-area[1]-area[3]/2)/area[3]/.36*100].join(',')} className="cfg-art-hit" transform={`rotate(${config.rotation||0} ${cx} ${cy})`}>
+      {config.logoSrc?<image href={config.logoSrc} x={cx-w/2} y={cy-h/2} width={w} height={h} preserveAspectRatio="none"/>:
+        <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fill={ink} opacity=".65" fontSize={h*.7} textLength={w} lengthAdjust="spacingAndGlyphs" fontWeight="800">YOUR LOGO</text>}
+      <rect x={cx-w/2} y={cy-h/2} width={w} height={h} fill="transparent" stroke="none"/>
     </g>
-  );
+    {config.brandText&&<text x={area[0]+area[2]/2} y={area[1]+area[3]*.88} textAnchor="middle" fill={ink} fontSize={area[3]*.06} fontWeight="800">{config.brandText.slice(0,24)}</text>}
+  </g>;
+}
+
+// A paper cup blank is an annular sector. Warp the SAME UV texture into that
+// sector so flat placement and the lathed surface are inverse mappings.
+const sectorMapCache=new Map();
+function warpSector(source,cx,cy,outer,inner,start,theta) {
+  const width=1200,height=860,key=[cx,cy,outer,inner,start,theta,source.width,source.height].join('|');
+  let map=sectorMapCache.get(key);
+  if(!map){
+    map=new Float32Array(width*height*2);map.fill(-1);
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const dx=(x+.5)/2-cx,dy=(y+.5)/2-cy;
+      const u=(Math.atan2(dy,dx)-start)/theta,v=(outer-Math.hypot(dx,dy))/(outer-inner);
+      if(u<0||u>1||v<0||v>1)continue;
+      const k=(y*width+x)*2;map[k]=clamp(u*source.width-.5,0,source.width-1);map[k+1]=clamp(v*source.height-.5,0,source.height-1);
+    }
+    if(sectorMapCache.size>=2)sectorMapCache.delete(sectorMapCache.keys().next().value);
+    sectorMapCache.set(key,map);
+  }
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d'),output=ctx.createImageData(width,height),src=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
+  // Inverse bilinear sampling avoids seams between warped triangles.
+  for(let i=0;i<width*height;i++){
+    const sx=map[i*2];if(sx<0)continue;
+    const sy=map[i*2+1],x=Math.floor(sx),y=Math.floor(sy),fx=sx-x,fy=sy-y;
+    const a=(y*source.width+x)*4,b=(y*source.width+Math.min(x+1,source.width-1))*4;
+    const c=(Math.min(y+1,source.height-1)*source.width+x)*4,d=(Math.min(y+1,source.height-1)*source.width+Math.min(x+1,source.width-1))*4;
+    for(let channel=0;channel<4;channel++)output.data[i*4+channel]=(src[a+channel]*(1-fx)+src[b+channel]*fx)*(1-fy)+(src[c+channel]*(1-fx)+src[d+channel]*fx)*fy;
+  }
+  ctx.putImageData(output,0,0);return canvas.toDataURL();
 }
 
 function Legend({ text }) {
@@ -71,81 +84,46 @@ function Legend({ text }) {
   );
 }
 
-function CupDieline({ config, text }) {
-  const { size, pkg, baseColor } = config;
-  const topRmm = Number(size.top || 90) / 2;
-  const bottomRmm = Number(size.bottom || Math.max(10, Number(size.top || 90) * 0.68)) / 2;
-  const hmm = Number(size.height || 100);
-  const diff = Math.max(0.01, topRmm - bottomRmm);
-  const slant = Math.sqrt(diff * diff + hmm * hmm);
-  const physicalCut = pkg.flat === 'cup-blank';
-
-  if (Math.abs(topRmm - bottomRmm) < 0.5) {
-    const x = 112, y = 88, w = 376, h = 244;
-    const sx = x + w * (pkg.print?.sideSafe || 0.05);
-    const sy = y + h * (pkg.print?.topSafe || 0.08);
-    const sw = w * (1 - (pkg.print?.sideSafe || 0.05) * 2);
-    const sh = h * (1 - (pkg.print?.topSafe || 0.08) - (pkg.print?.bottomSafe || 0.08));
-    return (
-      <g>
-        <defs><clipPath id="cup-safe"><rect x={sx} y={sy} width={sw} height={sh} /></clipPath></defs>
-        <rect x={x} y={y} width={w} height={h} rx="2" fill={baseColor} stroke={CUT} strokeWidth="2" />
-        <rect x={sx} y={sy} width={sw} height={sh} fill="none" stroke={SAFE} strokeWidth="1.7" strokeDasharray="4 5" />
-        <Artwork clipId="cup-safe" area={[sx, sy, sw, sh]} {...config} />
-        <text x="300" y="58" textAnchor="middle" fontSize="12" fontWeight="800" fill="#493f39">
-          {physicalCut ? text.geometryBlank : text.unwrappedPrint}
-        </text>
-      </g>
-    );
-  }
-
-  const outerMm = slant * topRmm / diff;
-  const innerMm = slant * bottomRmm / diff;
-  const theta = Math.min(Math.PI * 1.6, (2 * Math.PI * topRmm) / outerMm);
-  const scale = 218 / outerMm;
-  const outer = outerMm * scale;
-  const inner = innerMm * scale;
-  const cx = 300;
-  const cy = 348;
-  const start = -Math.PI / 2 - theta / 2;
-  const end = -Math.PI / 2 + theta / 2;
-  const blankPath = annularSectorPath(cx, cy, outer, inner, start, end);
-
-  const topSafeMm = slant * (pkg.print?.topSafe || 0.08);
-  const bottomSafeMm = slant * (pkg.print?.bottomSafe || 0.08);
-  const sideSafe = pkg.print?.sideSafe || 0.04;
-  const safeOuter = Math.max(inner + 10, outer - topSafeMm * scale);
-  const safeInner = Math.min(safeOuter - 8, inner + bottomSafeMm * scale);
-  const safeStart = start + theta * sideSafe;
-  const safeEnd = end - theta * sideSafe;
-  const safePath = annularSectorPath(cx, cy, safeOuter, safeInner, safeStart, safeEnd);
-
-  const xs = [polar(cx, cy, safeOuter, safeStart)[0], polar(cx, cy, safeOuter, safeEnd)[0], polar(cx, cy, safeInner, safeStart)[0], polar(cx, cy, safeInner, safeEnd)[0]];
-  const ys = [polar(cx, cy, safeOuter, safeStart)[1], polar(cx, cy, safeOuter, safeEnd)[1], polar(cx, cy, safeInner, safeStart)[1], polar(cx, cy, safeInner, safeEnd)[1]];
-  const area = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
-
-  return (
-    <g>
-      <defs>
-        <clipPath id="cup-safe"><path d={safePath} /></clipPath>
-      </defs>
-      {physicalCut && <path d={blankPath} fill="none" stroke={BLEED} strokeWidth="7" opacity=".22" strokeLinejoin="round" />}
-      <path d={blankPath} fill={baseColor} stroke={CUT} strokeWidth="2" strokeLinejoin="round" />
-      <path d={safePath} fill="none" stroke={SAFE} strokeWidth="1.7" strokeDasharray="4 5" />
-      <Artwork clipId="cup-safe" area={area} {...config} />
-      <text x="300" y="58" textAnchor="middle" fontSize="12" fontWeight="800" fill="#493f39">
-        {physicalCut ? text.geometryBlank : text.unwrappedPrint}
-      </text>
-      <text x="300" y="76" textAnchor="middle" fontSize="10" fill="#776b62">
-        Ø{size.top} → Ø{size.bottom} · H {size.height} mm
-      </text>
-    </g>
-  );
+function CupDieline({config,text}) {
+  const {size,pkg}=config;
+  const [image,setImage]=useState('');
+  const physical=pkg.flat==='cup-blank';
+  const R=Number(size.top)/2,r=Number(size.bottom)/2,H=Number(size.height);
+  const slant=Math.hypot(R-r,H),theta=2*Math.PI*(R-r)/slant;
+  const conical=physical&&theta>.01;
+  const outerMm=slant*R/Math.max(.001,R-r),innerMm=slant*r/Math.max(.001,R-r);
+  // Fit the actual sector bounds, not the entire (mostly unused) parent circle.
+  const unit=conical?Math.min(510/(2*outerMm*Math.sin(theta/2)),250/(outerMm-innerMm*Math.cos(theta/2))):1;
+  const outer=outerMm*unit,inner=innerMm*unit,cx=300,cy=92+outer,start=-Math.PI/2-theta/2;
+  const rect=[60,92,480,Math.min(250,480/(Math.PI*R*2/H))];
+  useEffect(()=>{
+    let active=true;
+    const frame=requestAnimationFrame(()=>makeArtworkCanvas(config).then(canvas=>{if(active)setImage(conical?warpSector(canvas,cx,cy,outer,inner,start,theta):canvas.toDataURL());}));
+    return()=>{active=false;cancelAnimationFrame(frame);};
+  },[config,conical,cx,cy,outer,inner,start,theta]);
+  const print=pkg.print||{},top=print.topSafe||.08,bottom=print.bottomSafe||.08,side=print.sideSafe||.05;
+  const shape=conical?annularSectorPath(cx,cy,outer,inner,start,start+theta):null;
+  const safe=conical?annularSectorPath(cx,cy,outer-(outer-inner)*top,inner+(outer-inner)*bottom,start+theta*side,start+theta*(1-side)):null;
+  return <g>
+    <text x="300" y="48" textAnchor="middle" fontSize="12" fontWeight="800" fill="#493f39">{physical?text.geometryBlank:text.unwrappedPrint}</text>
+    <text x="300" y="68" textAnchor="middle" fontSize="10" fill="#776b62">Ø{size.top} → Ø{size.bottom} · H {size.height} mm</text>
+    {conical?<>
+      <path d={shape} fill={config.baseColor} stroke={CUT} strokeWidth="1.5"/>
+      {image&&<image href={image} width="600" height="430" pointerEvents="none"/>}
+      <path d={safe} fill="none" stroke={SAFE} strokeDasharray="4 5"/>
+      <path d={shape} fill="transparent" className="cfg-art-hit" data-cup-map={[cx,cy,outer,inner,start,theta,side,top,bottom].join(',')}/>
+    </>:<>
+      <rect x={rect[0]} y={rect[1]} width={rect[2]} height={rect[3]} fill={config.baseColor} stroke={CUT}/>
+      {image&&<image href={image} x={rect[0]} y={rect[1]} width={rect[2]} height={rect[3]} preserveAspectRatio="none"/>}
+      <rect x={rect[0]+rect[2]*side} y={rect[1]+rect[3]*top} width={rect[2]*(1-2*side)} height={rect[3]*(1-top-bottom)} fill="none" stroke={SAFE} strokeDasharray="4 5"/>
+      <rect x={rect[0]} y={rect[1]} width={rect[2]} height={rect[3]} fill="transparent" className="cfg-art-hit" data-art-area={[rect[0]+rect[2]*side,rect[1]+rect[3]*top,rect[2]*(1-side*2),rect[3]*(1-top-bottom)].join(',')}/>
+    </>}
+  </g>;
 }
 
 function LabelDieline({ config, text }) {
-  const x = 105, y = 90, w = 390, h = 235;
-  const safe = [x + 18, y + 18, w - 36, h - 36];
+  const w=480,h=w/printAspect(config,true),x=(600-w)/2,y=100;
+  const safe=[x,y,w,h];
   return (
     <g>
       <defs><clipPath id="label-safe"><rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} rx="4" /></clipPath></defs>
@@ -158,96 +136,42 @@ function LabelDieline({ config, text }) {
   );
 }
 
-function CartonNet({ config, text, tall = false }) {
-  const { size, baseColor } = config;
-  const W = Number(size.w || 180);
-  const D = Number(size.d || W * 0.72);
-  const H = Number(size.h || 90);
-  const glue = Math.max(14, Math.min(28, W * 0.12));
-  const flap = Math.min(D * 0.55, H * (tall ? 0.5 : 0.75));
-  const totalMm = glue + 2 * W + 2 * D;
-  const verticalMm = H + flap * 2;
-  const s = Math.min(520 / totalMm, 270 / verticalMm);
-  const x0 = 40 + (520 - totalMm * s) / 2;
-  const yBody = 75 + flap * s;
-  const bodyH = H * s;
-  const flapH = flap * s;
-  const widths = [glue, D, W, D, W].map(v => v * s);
-  const xs = [x0];
-  widths.forEach(v => xs.push(xs[xs.length - 1] + v));
-  const frontX = xs[2];
-  const frontW = widths[2];
-  const safePad = Math.max(7, frontW * 0.06);
-  const safe = [frontX + safePad, yBody + safePad, frontW - safePad * 2, bodyH - safePad * 2];
-  const backPad = Math.max(7, widths[4] * 0.06);
-  const backSafe = [xs[4] + backPad, yBody + safePad, widths[4] - backPad * 2, bodyH - safePad * 2];
-  const sidePad = Math.max(5, widths[1] * 0.08);
-  const sideSafeA = [xs[1] + sidePad, yBody + safePad, widths[1] - sidePad * 2, bodyH - safePad * 2];
-  const sideSafeB = [xs[3] + sidePad, yBody + safePad, widths[3] - sidePad * 2, bodyH - safePad * 2];
-
-  return (
-    <g>
-      <defs>
-        <clipPath id="carton-safe"><rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} /></clipPath>
-        <clipPath id="carton-back"><rect x={backSafe[0]} y={backSafe[1]} width={backSafe[2]} height={backSafe[3]} /></clipPath>
-        <clipPath id="carton-side-a"><rect x={sideSafeA[0]} y={sideSafeA[1]} width={sideSafeA[2]} height={sideSafeA[3]} /></clipPath>
-        <clipPath id="carton-side-b"><rect x={sideSafeB[0]} y={sideSafeB[1]} width={sideSafeB[2]} height={sideSafeB[3]} /></clipPath>
-      </defs>
-
-      <path
-        d={`M ${xs[0]} ${yBody} L ${xs[1]} ${yBody} L ${xs[1]} ${yBody - flapH * .45}
-            Q ${xs[1] + widths[1] * .5} ${yBody - flapH} ${xs[2]} ${yBody - flapH * .45}
-            L ${xs[2]} ${yBody - flapH} L ${xs[3]} ${yBody - flapH}
-            L ${xs[3]} ${yBody - flapH * .45}
-            Q ${xs[3] + widths[3] * .5} ${yBody - flapH} ${xs[4]} ${yBody - flapH * .45}
-            L ${xs[4]} ${yBody - flapH} L ${xs[5]} ${yBody - flapH}
-            L ${xs[5]} ${yBody + bodyH + flapH}
-            L ${xs[4]} ${yBody + bodyH + flapH}
-            L ${xs[4]} ${yBody + bodyH + flapH * .45}
-            Q ${xs[3] + widths[3] * .5} ${yBody + bodyH + flapH} ${xs[3]} ${yBody + bodyH + flapH * .45}
-            L ${xs[3]} ${yBody + bodyH + flapH}
-            L ${xs[2]} ${yBody + bodyH + flapH}
-            L ${xs[2]} ${yBody + bodyH + flapH * .45}
-            Q ${xs[1] + widths[1] * .5} ${yBody + bodyH + flapH} ${xs[1]} ${yBody + bodyH + flapH * .45}
-            L ${xs[1]} ${yBody + bodyH}
-            L ${xs[0]} ${yBody + bodyH - 9}
-            Z`}
-        fill={baseColor}
-        stroke={CUT}
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-
-      {[xs[1], xs[2], xs[3], xs[4]].map((xv, i) => (
-        <line key={i} x1={xv} y1={yBody} x2={xv} y2={yBody + bodyH} stroke={FOLD} strokeWidth="1.5" strokeDasharray="6 5" />
-      ))}
-      {[[xs[1], xs[2]], [xs[2], xs[3]], [xs[3], xs[4]], [xs[4], xs[5]]].map(([a,b], i) => (
-        <React.Fragment key={i}>
-          <line x1={a} y1={yBody} x2={b} y2={yBody} stroke={FOLD} strokeWidth="1.5" strokeDasharray="6 5" />
-          <line x1={a} y1={yBody + bodyH} x2={b} y2={yBody + bodyH} stroke={FOLD} strokeWidth="1.5" strokeDasharray="6 5" />
-        </React.Fragment>
-      ))}
-
-      <rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
-      <Artwork clipId="carton-safe" area={safe} {...config} />
-      {config.mode !== 'front' && (
-        <>
-          <rect x={backSafe[0]} y={backSafe[1]} width={backSafe[2]} height={backSafe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
-          <Artwork clipId="carton-back" area={backSafe} {...config} />
-        </>
-      )}
-      {config.mode === 'full' && (
-        <>
-          <rect x={sideSafeA[0]} y={sideSafeA[1]} width={sideSafeA[2]} height={sideSafeA[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
-          <rect x={sideSafeB[0]} y={sideSafeB[1]} width={sideSafeB[2]} height={sideSafeB[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
-          <Artwork clipId="carton-side-a" area={sideSafeA} {...config} />
-          <Artwork clipId="carton-side-b" area={sideSafeB} {...config} />
-        </>
-      )}
-      <text x="300" y="42" textAnchor="middle" fontSize="12" fontWeight="800" fill="#493f39">{text.cartonNet}</text>
-      <text x="300" y="59" textAnchor="middle" fontSize="10" fill="#776b62">{W} × {D} × {H} mm</text>
-    </g>
-  );
+function CartonNet({config,text}) {
+  const {size,baseColor}=config;
+  const W=Number(size.w),D=Number(size.d),H=Number(size.h),glue=15,tuck=Math.min(22,H*.3),bottom=D*.52;
+  const scale=Math.min(510/(glue+2*W+2*D),280/(D+tuck+H+bottom));
+  const widths=[D,W,D,W].map(v=>v*scale),xs=[45+glue*scale];
+  widths.forEach(w=>xs.push(xs[xs.length-1]+w));
+  const y=72+(D+tuck)*scale,h=H*scale;
+  const rect=(x,y,w,h)=> <rect x={x} y={y} width={w} height={h} fill={baseColor} stroke={CUT} strokeWidth="1.2"/>;
+  const print=(id,x,y,w,h,fx=.88,fy=.82)=>{const area=[x+w*(1-fx)/2,y+h*(1-fy)/2,w*fx,h*fy];return <React.Fragment key={id}>
+    <defs><clipPath id={id}><rect x={area[0]} y={area[1]} width={area[2]} height={area[3]}/></clipPath></defs>
+    <rect x={area[0]} y={area[1]} width={area[2]} height={area[3]} fill="none" stroke={SAFE} strokeDasharray="4 5"/>
+    <Artwork clipId={id} area={area} {...config}/>
+  </React.Fragment>;};
+  return <g>
+    <text x="300" y="38" textAnchor="middle" fontSize="12" fontWeight="800" fill="#493f39">{text.cartonNet}</text>
+    <text x="300" y="56" textAnchor="middle" fontSize="10" fill="#776b62">{W} × {D} × {H} mm</text>
+    <path d={`M ${xs[0]} ${y} L ${xs[0]-glue*scale} ${y+6} V ${y+h-6} L ${xs[0]} ${y+h} Z`} fill={baseColor} stroke={CUT}/>
+    {widths.map((w,i)=><g key={i}>
+      {rect(xs[i],y,w,h)}
+      {rect(xs[i]+2,y+h,w-4,bottom*scale)}
+      {i!==3&&rect(xs[i]+2,y-Math.min(D*.45,H*.5)*scale,w-4,Math.min(D*.45,H*.5)*scale)}
+      <line x1={xs[i]} y1={y} x2={xs[i]+w} y2={y} stroke={FOLD} strokeDasharray="6 5"/>
+      <line x1={xs[i]} y1={y+h} x2={xs[i]+w} y2={y+h} stroke={FOLD} strokeDasharray="6 5"/>
+    </g>)}
+    {rect(xs[3],y-D*scale,widths[3],D*scale)}
+    {rect(xs[3]+3,y-(D+tuck)*scale,widths[3]-6,tuck*scale)}
+    <line x1={xs[3]} y1={y-D*scale} x2={xs[4]} y2={y-D*scale} stroke={FOLD} strokeDasharray="6 5"/>
+    {[1,2,3].map(i=><line key={i} x1={xs[i]} y1={y} x2={xs[i]} y2={y+h} stroke={FOLD} strokeDasharray="6 5"/>)}
+    {print('carton-front',xs[1],y,widths[1],h)}
+    {config.mode!=='front'&&print('carton-back',xs[3],y,widths[3],h)}
+    {config.mode==='full'&&<>
+      {print('carton-left',xs[0],y,widths[0],h,.84,.8)}
+      {print('carton-right',xs[2],y,widths[2],h,.84,.8)}
+      {print('carton-top',xs[3],y-D*scale,widths[3],D*scale)}
+    </>}
+  </g>;
 }
 
 function TaperedCarton({ config, text }) {
@@ -289,6 +213,12 @@ function TaperedCarton({ config, text }) {
       {panels.slice(1).map((p, i) => <line key={i} x1={p.x} y1={yTop} x2={p.x + p.shift} y2={yTop + bodyH} stroke={FOLD} strokeDasharray="6 5" />)}
       <rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
       <Artwork clipId="taper-safe" area={safe} {...config} />
+      {panels.filter((p,i)=>i===3?config.mode!=='front':i!==1&&config.mode==='full').map((p,i)=>{
+        const aw=p.bottomPx*.74,area=[p.x+p.topPx/2-aw/2,yTop+bodyH*.14,aw,bodyH*.72],id=`taper-extra-${i}`;
+        return <g key={id}><defs><clipPath id={id}><rect x={area[0]} y={area[1]} width={area[2]} height={area[3]}/></clipPath></defs>
+          <rect x={area[0]} y={area[1]} width={area[2]} height={area[3]} fill="none" stroke={SAFE} strokeDasharray="4 5"/>
+          <Artwork clipId={id} area={area} {...config}/></g>;
+      })}
       <text x="300" y="42" textAnchor="middle" fontSize="12" fontWeight="800" fill="#493f39">{text.taperedNet}</text>
     </g>
   );
@@ -359,7 +289,7 @@ function ClamshellNet({ config, text }) {
   const x = 300 - w / 2;
   const lidY = 62;
   const baseY = lidY + d + wall + 12;
-  const safe = [x + w * .1, lidY + d * .1, w * .8, d * .8];
+  const safe = [x + w * .14, lidY + d * .14, w * .72, d * .72];
   return (
     <g>
       <defs><clipPath id="clam-safe"><rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} /></clipPath></defs>
@@ -382,11 +312,9 @@ function ClamshellNet({ config, text }) {
 function PizzaNet({ config, text }) {
   const { size, baseColor } = config;
   const W = Number(size.w || 300), H = Number(size.h || 45);
-  const s = Math.min(215 / W, 1);
-  const w = W * s, wall = Math.max(24, H * s);
-  const x = 300 - w / 2;
-  const baseY = 232;
-  const lidY = baseY - w - wall;
+  const s = Math.min(450/(W+2*H),280/(2*W+2*H));
+  const w=W*s,wall=H*s;
+  const x=300-w/2,lidY=76,baseY=lidY+w+wall;
   const safe = [x + w * .08, lidY + w * .08, w * .84, w * .84];
   return (
     <g>
@@ -558,7 +486,33 @@ function HolderNet({ config, text }) {
   );
 }
 
-export default function DielinePreview({ config, text }) {
+export default function DielinePreview({ config, text, onArtworkChange }) {
+  const svgRef=useRef(null), gesture=useRef(null);
+  const [zoom,setZoom]=useState(1),[pan,setPan]=useState([0,0]),[tool,setTool]=useState('art');
+  useEffect(()=>{setZoom(1);setPan([0,0]);},[config.pkg.id,config.size.id]);
+  const point=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svgRef.current.getScreenCTM().inverse());return [(p.x-300-pan[0])/zoom+300,(p.y-210-pan[1])/zoom+210];};
+  const mapPoint=(p,data)=>{
+    if(data.cup){const [cx,cy,o,i,start,theta,side,top,bottom]=data.cup;return [(Math.atan2(p[1]-cy,p[0]-cx)-start)/theta/(1-side*2)/.4*100,(o-Math.hypot(p[0]-cx,p[1]-cy))/(o-i)/(1-top-bottom)/.36*100];}
+    return [p[0]/data.area[2]/.4*100,p[1]/data.area[3]/.36*100];
+  };
+  const down=e=>{
+    if(e.button!==0&&e.button!==1)return;
+    const hit=e.target.closest('[data-art-area],[data-cup-map]');
+    const data=hit?{area:hit.dataset.artArea?.split(',').map(Number),cup:hit.dataset.cupMap?.split(',').map(Number)}:null;
+    const art=tool==='art'&&data&&!e.shiftKey&&e.button===0;
+    const effective=hit?.dataset.artPosition?.split(',').map(Number);
+    gesture.current={art,data,start:point(e),x:effective?.[0]??config.x,y:effective?.[1]??config.y,client:[e.clientX,e.clientY],pan};
+    e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();
+  };
+  const move=e=>{
+    const g=gesture.current;if(!g)return;
+    if(g.art){const a=mapPoint(g.start,g.data),b=mapPoint(point(e),g.data);onArtworkChange({x:Math.round(clamp(g.x+b[0]-a[0],-250,250)),y:Math.round(clamp(g.y+b[1]-a[1],-250,250))});}
+    else {const m=svgRef.current.getScreenCTM();setPan([g.pan[0]+(e.clientX-g.client[0])/m.a,g.pan[1]+(e.clientY-g.client[1])/m.d]);}
+  };
+  const stop=()=>{gesture.current=null;};
+  const changeZoom=(factor,anchor=[300,210])=>{setZoom(z=>{const next=clamp(z*factor,.5,8),f=next/z;setPan(p=>[anchor[0]-300-(anchor[0]-300-p[0])*f,anchor[1]-210-(anchor[1]-210-p[1])*f]);return next;});};
+  useEffect(()=>{const svg=svgRef.current;const wheel=e=>{e.preventDefault();const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());changeZoom(Math.exp(-e.deltaY*.0015),[p.x,p.y]);};svg.addEventListener('wheel',wheel,{passive:false});return()=>svg.removeEventListener('wheel',wheel);},[]);
+
   const isPulpCarrier = config.pkg.model === 'carrier' && config.material?.type === 'pulp';
   let content;
 
@@ -609,8 +563,17 @@ export default function DielinePreview({ config, text }) {
 
   return (
     <div className="cfg-flat-wrap">
-      <svg viewBox="0 0 600 430" role="img" aria-label={text.flatView}>
-        {content}
+      <div className="cfg-inspect-toolbar">
+        <button type="button" className={tool==='art'?'active':''} onClick={()=>setTool('art')}>{text.moveArt}</button>
+        <button type="button" className={tool==='pan'?'active':''} onClick={()=>setTool('pan')}>{text.panSheet}</button>
+        <button type="button" aria-label={text.zoomOut} onClick={()=>changeZoom(1/1.25)}>−</button>
+        <output>{Math.round(zoom*100)}%</output>
+        <button type="button" aria-label={text.zoomIn} onClick={()=>changeZoom(1.25)}>+</button>
+        <button type="button" onClick={()=>{setZoom(1);setPan([0,0]);}}>{text.fitView}</button>
+        <button type="button" onClick={()=>onArtworkChange({rotation:config.rotation>=165?-180:config.rotation+15})}>{text.rotateArt} ↻</button>
+      </div>
+      <svg ref={svgRef} viewBox="0 0 600 430" role="img" aria-label={text.flatView} onPointerDown={down} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
+        <g transform={`translate(${pan[0]+300} ${pan[1]+210}) scale(${zoom}) translate(-300 -210)`}>{content}</g>
         {!isPulpCarrier && <Legend text={text} />}
       </svg>
       <div className="cfg-flat-caption">
@@ -621,3 +584,4 @@ export default function DielinePreview({ config, text }) {
     </div>
   );
 }
+
