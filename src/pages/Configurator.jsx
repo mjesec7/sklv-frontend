@@ -570,6 +570,7 @@ function Preview3D({ config, text }) {
 
           const printGeo = new THREE.CylinderGeometry(topR * 1.008, bottomR * 1.008, h * 0.78, 96, 1, true);
           const printShell = addMesh(printGeo, printMat, [0, -0.05, 0]);
+          printShell.rotation.y = Math.PI;
           printShell.renderOrder = 3;
 
           addMesh(new THREE.TorusGeometry(topR * 0.99, 0.055, 18, 96), config.pkg.transparent ? clearMat : paperEdge, [0, h / 2, 0], [Math.PI / 2, 0, 0]);
@@ -593,7 +594,8 @@ function Preview3D({ config, text }) {
           const topR = 2.05;
           const bottomR = 1.55;
           addMesh(new THREE.CylinderGeometry(topR, bottomR, h, 96, 1, true), baseMat, [0, 0, 0]);
-          addMesh(new THREE.CylinderGeometry(topR * 1.006, bottomR * 1.006, h * 0.78, 96, 1, true), printMat, [0, -0.06, 0]);
+          const bowlPrint = addMesh(new THREE.CylinderGeometry(topR * 1.006, bottomR * 1.006, h * 0.78, 96, 1, true), printMat, [0, -0.06, 0]);
+          bowlPrint.rotation.y = Math.PI;
           addMesh(new THREE.TorusGeometry(topR, 0.055, 18, 96), paperEdge, [0, h / 2, 0], [Math.PI / 2, 0, 0]);
           if (config.lid) addMesh(new THREE.CylinderGeometry(topR * 1.025, topR * 1.025, 0.12, 96), clearMat, [0, h / 2 + 0.08, 0]);
         } else if (fam === 'box') {
@@ -780,7 +782,7 @@ export default function Configurator() {
   const pkg = useMemo(() => PACKAGE_TYPES.find(p => p.id === packageId) || PACKAGE_TYPES[0], [packageId]);
   const [sizeId, setSizeId] = useState(pkg.sizes[1]?.id || pkg.sizes[0].id);
   const size = useMemo(() => pkg.sizes.find(s => s.id === sizeId) || pkg.sizes[0], [pkg, sizeId]);
-  const [lid, setLid] = useState(pkg.lids[0] || '');
+  const [lid, setLid] = useState('');
   const [finish, setFinish] = useState('satin');
   const [baseColor, setBaseColor] = useState('#f4efe8');
   const [quantity, setQuantity] = useState(10000);
@@ -794,13 +796,22 @@ export default function Configurator() {
   const [brandText, setBrandText] = useState('');
   const [view, setView] = useState('3d');
   const [saved, setSaved] = useState(false);
+  const compatibleLids = useMemo(() => {
+    if (!pkg.lids.length) return [];
+    const calibre = size.top ? String(size.top) + ' mm' : '';
+    const exact = calibre ? pkg.lids.filter(item => item.includes(calibre)) : [];
+    return exact.length ? exact : pkg.lids;
+  }, [pkg, size]);
 
   useEffect(() => {
     const next = PACKAGE_TYPES.find(p => p.id === packageId) || PACKAGE_TYPES[0];
     setSizeId(next.sizes[1]?.id || next.sizes[0].id);
-    setLid(next.lids[0] || '');
     setBaseColor(next.transparent ? '#eef3f4' : next.id === 'paper-bag' || next.id === 'cup-holder' ? '#d2b48c' : '#f4efe8');
   }, [packageId]);
+
+  useEffect(() => {
+    setLid(compatibleLids[0] || '');
+  }, [pkg.id, size.id]);
 
   const onUpload = e => {
     const file = e.target.files?.[0];
@@ -833,7 +844,7 @@ export default function Configurator() {
     text.product + ': ' + productName,
     text.size + ': ' + size.label,
     text.material + ': ' + pkg.material,
-    pkg.lids.length ? text.lid + ': ' + (lid || '—') : '',
+    compatibleLids.length ? text.lid + ': ' + (lid || '—') : '',
     text.finish + ': ' + finishName,
     text.color + ': ' + baseColor,
     text.quantity + ': ' + Number(quantity || 0).toLocaleString('en-US') + ' pcs',
@@ -916,11 +927,11 @@ export default function Configurator() {
               </div>
             </div>
 
-            {pkg.lids.length > 0 && (
+            {compatibleLids.length > 0 && (
               <div className="cfg-control-group">
                 <label htmlFor="cfg-lid">{text.lid}</label>
                 <select id="cfg-lid" value={lid} onChange={e => setLid(e.target.value)}>
-                  {pkg.lids.map(item => <option key={item} value={item}>{item}</option>)}
+                  {compatibleLids.map(item => <option key={item} value={item}>{item}</option>)}
                 </select>
               </div>
             )}
@@ -1005,7 +1016,7 @@ export default function Configurator() {
                 </div>
                 <div>
                   <span>{pkg.material}</span>
-                  <strong>{pkg.lids.length ? lid : finishName}</strong>
+                  <strong>{compatibleLids.length ? lid : finishName}</strong>
                 </div>
               </div>
 
