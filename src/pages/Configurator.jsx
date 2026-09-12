@@ -226,7 +226,7 @@ const COPY = {
   }
 };
 
-function useDebouncedValue(value, delay = 110) {
+function useDebouncedValue(value, delay = 42) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(value), delay);
@@ -237,30 +237,59 @@ function useDebouncedValue(value, delay = 110) {
 
 function Preview3D({ config, text }) {
   const mountRef = useRef(null);
+  const controllerRef = useRef(null);
   const [status, setStatus] = useState('loading');
-  const debouncedConfig = useDebouncedValue(config, 110);
+  const appearanceConfig = useDebouncedValue(config, 42);
+
+  const structuralKey = [
+    config.pkg.id,
+    config.size.id,
+    config.material.id,
+    config.lid?.id || 'no-lid',
+    config.finish.id,
+    config.printProcess?.id || 'no-print-process',
+    config.mode,
+    config.showGuides ? 'guides' : 'no-guides'
+  ].join('|');
 
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return undefined;
-    let active = true;
-    let cleanup;
 
+    let active = true;
     setStatus('loading');
+
     mountPackagingScene({
       mount,
-      config: debouncedConfig,
+      config,
       onStatus: next => { if (active) setStatus(next); }
-    }).then(fn => {
-      if (!active) fn?.();
-      else cleanup = fn;
+    }).then(controller => {
+      if (!active) {
+        controller?.destroy?.();
+        return;
+      }
+      controllerRef.current = controller;
     });
 
     return () => {
       active = false;
-      cleanup?.();
+      controllerRef.current?.destroy?.();
+      controllerRef.current = null;
     };
-  }, [debouncedConfig]);
+  }, [structuralKey]);
+
+  useEffect(() => {
+    controllerRef.current?.updateAppearance?.(appearanceConfig);
+  }, [
+    appearanceConfig.baseColor,
+    appearanceConfig.lidColor,
+    appearanceConfig.logoSrc,
+    appearanceConfig.brandText,
+    appearanceConfig.scale,
+    appearanceConfig.x,
+    appearanceConfig.y,
+    appearanceConfig.rotation
+  ]);
 
   return (
     <div className="cfg-three-wrap">
