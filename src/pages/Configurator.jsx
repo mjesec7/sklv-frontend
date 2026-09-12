@@ -253,8 +253,8 @@ function Preview3D({ config, text }) {
   const controllerRef = useRef(null);
   const [status, setStatus] = useState('loading');
   const appearanceConfig = useThrottledValue(config, 42);
-  const latestAppearanceRef = useRef(appearanceConfig);
-  latestAppearanceRef.current = appearanceConfig;
+  const latestConfigRef = useRef(config);
+  latestConfigRef.current = config;
 
   const structuralKey = [
     config.pkg.id,
@@ -284,7 +284,7 @@ function Preview3D({ config, text }) {
         return;
       }
       controllerRef.current = controller;
-      controller?.updateAppearance?.(latestAppearanceRef.current);
+      controller?.updateAppearance?.(latestConfigRef.current);
     });
 
     return () => {
