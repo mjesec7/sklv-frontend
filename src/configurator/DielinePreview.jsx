@@ -179,10 +179,20 @@ function CartonNet({ config, text, tall = false }) {
   const frontW = widths[2];
   const safePad = Math.max(7, frontW * 0.06);
   const safe = [frontX + safePad, yBody + safePad, frontW - safePad * 2, bodyH - safePad * 2];
+  const backPad = Math.max(7, widths[4] * 0.06);
+  const backSafe = [xs[4] + backPad, yBody + safePad, widths[4] - backPad * 2, bodyH - safePad * 2];
+  const sidePad = Math.max(5, widths[1] * 0.08);
+  const sideSafeA = [xs[1] + sidePad, yBody + safePad, widths[1] - sidePad * 2, bodyH - safePad * 2];
+  const sideSafeB = [xs[3] + sidePad, yBody + safePad, widths[3] - sidePad * 2, bodyH - safePad * 2];
 
   return (
     <g>
-      <defs><clipPath id="carton-safe"><rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} /></clipPath></defs>
+      <defs>
+        <clipPath id="carton-safe"><rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} /></clipPath>
+        <clipPath id="carton-back"><rect x={backSafe[0]} y={backSafe[1]} width={backSafe[2]} height={backSafe[3]} /></clipPath>
+        <clipPath id="carton-side-a"><rect x={sideSafeA[0]} y={sideSafeA[1]} width={sideSafeA[2]} height={sideSafeA[3]} /></clipPath>
+        <clipPath id="carton-side-b"><rect x={sideSafeB[0]} y={sideSafeB[1]} width={sideSafeB[2]} height={sideSafeB[3]} /></clipPath>
+      </defs>
 
       <path
         d={`M ${xs[0]} ${yBody} L ${xs[1]} ${yBody} L ${xs[1]} ${yBody - flapH * .45}
@@ -220,6 +230,20 @@ function CartonNet({ config, text, tall = false }) {
 
       <rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
       <Artwork clipId="carton-safe" area={safe} {...config} />
+      {config.mode !== 'front' && (
+        <>
+          <rect x={backSafe[0]} y={backSafe[1]} width={backSafe[2]} height={backSafe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+          <Artwork clipId="carton-back" area={backSafe} {...config} />
+        </>
+      )}
+      {config.mode === 'full' && (
+        <>
+          <rect x={sideSafeA[0]} y={sideSafeA[1]} width={sideSafeA[2]} height={sideSafeA[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+          <rect x={sideSafeB[0]} y={sideSafeB[1]} width={sideSafeB[2]} height={sideSafeB[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+          <Artwork clipId="carton-side-a" area={sideSafeA} {...config} />
+          <Artwork clipId="carton-side-b" area={sideSafeB} {...config} />
+        </>
+      )}
       <text x="300" y="42" textAnchor="middle" fontSize="12" fontWeight="800" fill="#493f39">{text.cartonNet}</text>
       <text x="300" y="59" textAnchor="middle" fontSize="10" fill="#776b62">{W} × {D} × {H} mm</text>
     </g>
@@ -247,7 +271,8 @@ function TaperedCarton({ config, text }) {
     return data;
   });
   const front = panels[1];
-  const safe = [front.x + front.topPx * .12, yTop + bodyH * .14, front.topPx * .76, bodyH * .72];
+  const safeW = Math.min(front.topPx, front.bottomPx) * .74;
+  const safe = [front.x + front.topPx / 2 - safeW / 2, yTop + bodyH * .14, safeW, bodyH * .72];
 
   return (
     <g>
@@ -381,10 +406,18 @@ function BagSheet({ config, text }) {
   widths.forEach(v => xs.push(xs[xs.length - 1] + v));
   const frontX = xs[2], frontW = widths[2];
   const safe = [frontX + frontW * .09, y + bodyH * .13, frontW * .82, bodyH * .72];
+  const backSafe = [xs[4] + widths[4] * .09, y + bodyH * .13, widths[4] * .82, bodyH * .72];
+  const gussetA = [xs[1] + widths[1] * .14, y + bodyH * .15, widths[1] * .72, bodyH * .68];
+  const gussetB = [xs[3] + widths[3] * .14, y + bodyH * .15, widths[3] * .72, bodyH * .68];
 
   return (
     <g>
-      <defs><clipPath id="bag-safe"><rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} /></clipPath></defs>
+      <defs>
+        <clipPath id="bag-safe"><rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} /></clipPath>
+        <clipPath id="bag-back"><rect x={backSafe[0]} y={backSafe[1]} width={backSafe[2]} height={backSafe[3]} /></clipPath>
+        <clipPath id="bag-gusset-a"><rect x={gussetA[0]} y={gussetA[1]} width={gussetA[2]} height={gussetA[3]} /></clipPath>
+        <clipPath id="bag-gusset-b"><rect x={gussetB[0]} y={gussetB[1]} width={gussetB[2]} height={gussetB[3]} /></clipPath>
+      </defs>
       <rect x={x0} y={y} width={total * s} height={bodyH} fill={baseColor} stroke={CUT} strokeWidth="2" />
       <path d={`M ${x0} ${y + bodyH} H ${x0 + total*s} V ${y + bodyH + bottomH}
         L ${xs[4]} ${y + bodyH + bottomH*.72} L ${xs[3]} ${y + bodyH + bottomH}
@@ -393,6 +426,20 @@ function BagSheet({ config, text }) {
       <line x1={x0} y1={y+bodyH} x2={x0+total*s} y2={y+bodyH} stroke={FOLD} strokeDasharray="6 5" />
       <rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
       <Artwork clipId="bag-safe" area={safe} {...config} />
+      {config.mode !== 'front' && (
+        <>
+          <rect x={backSafe[0]} y={backSafe[1]} width={backSafe[2]} height={backSafe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+          <Artwork clipId="bag-back" area={backSafe} {...config} />
+        </>
+      )}
+      {config.mode === 'full' && (
+        <>
+          <rect x={gussetA[0]} y={gussetA[1]} width={gussetA[2]} height={gussetA[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+          <rect x={gussetB[0]} y={gussetB[1]} width={gussetB[2]} height={gussetB[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+          <Artwork clipId="bag-gusset-a" area={gussetA} {...config} />
+          <Artwork clipId="bag-gusset-b" area={gussetB} {...config} />
+        </>
+      )}
       <text x="300" y="42" textAnchor="middle" fontSize="12" fontWeight="800" fill="#493f39">{text.bagSheet}</text>
     </g>
   );
@@ -405,9 +452,13 @@ function PouchSheet({ config, text }) {
   const w = W*s, h=H*s, g=G*s;
   const gap = 28, x1=300-gap/2-w, x2=300+gap/2, y=72;
   const safe=[x1+w*.08,y+h*.12,w*.84,h*.72];
+  const backSafe=[x2+w*.08,y+h*.12,w*.84,h*.72];
   return (
     <g>
-      <defs><clipPath id="pouch-safe"><rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} /></clipPath></defs>
+      <defs>
+        <clipPath id="pouch-safe"><rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} /></clipPath>
+        <clipPath id="pouch-back"><rect x={backSafe[0]} y={backSafe[1]} width={backSafe[2]} height={backSafe[3]} /></clipPath>
+      </defs>
       <rect x={x1} y={y} width={w} height={h} rx="5" fill={baseColor} stroke={CUT} strokeWidth="2" />
       <rect x={x2} y={y} width={w} height={h} rx="5" fill={baseColor} stroke={CUT} strokeWidth="2" />
       <path d={`M ${x1} ${y+h} H ${x1+w} L ${x1+w-g*.35} ${y+h+g} H ${x1+g*.35} Z`} fill={baseColor} stroke={CUT} />
@@ -416,6 +467,12 @@ function PouchSheet({ config, text }) {
       <line x1={x2} y1={y+22} x2={x2+w} y2={y+22} stroke={FOLD} strokeDasharray="6 5" />
       <rect x={safe[0]} y={safe[1]} width={safe[2]} height={safe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
       <Artwork clipId="pouch-safe" area={safe} {...config} />
+      {config.mode !== 'front' && (
+        <>
+          <rect x={backSafe[0]} y={backSafe[1]} width={backSafe[2]} height={backSafe[3]} fill="none" stroke={SAFE} strokeDasharray="4 5" />
+          <Artwork clipId="pouch-back" area={backSafe} {...config} />
+        </>
+      )}
       <text x="300" y="42" textAnchor="middle" fontSize="12" fontWeight="800" fill="#493f39">{text.pouchSheet}</text>
     </g>
   );
