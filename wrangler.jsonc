@@ -2,6 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "sklv-frontend",
   "compatibility_date": "2026-09-12",
+  "compatibility_flags": ["nodejs_compat"],
   "main": "./worker/index.js",
   "build": {
     "command": "npm run build"
