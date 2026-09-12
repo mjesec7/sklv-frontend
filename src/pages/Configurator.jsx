@@ -226,20 +226,35 @@ const COPY = {
   }
 };
 
-function useDebouncedValue(value, delay = 42) {
-  const [debounced, setDebounced] = useState(value);
+function useThrottledValue(value, interval = 42) {
+  const [throttled, setThrottled] = useState(value);
+  const latestRef = useRef(value);
+  const timerRef = useRef(null);
+
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(value), delay);
-    return () => window.clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
+    latestRef.current = value;
+    if (timerRef.current) return;
+
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setThrottled(latestRef.current);
+    }, interval);
+  }, [value, interval]);
+
+  useEffect(() => () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+  }, []);
+
+  return throttled;
 }
 
 function Preview3D({ config, text }) {
   const mountRef = useRef(null);
   const controllerRef = useRef(null);
   const [status, setStatus] = useState('loading');
-  const appearanceConfig = useDebouncedValue(config, 42);
+  const appearanceConfig = useThrottledValue(config, 42);
+  const latestAppearanceRef = useRef(appearanceConfig);
+  latestAppearanceRef.current = appearanceConfig;
 
   const structuralKey = [
     config.pkg.id,
@@ -269,6 +284,7 @@ function Preview3D({ config, text }) {
         return;
       }
       controllerRef.current = controller;
+      controller?.updateAppearance?.(latestAppearanceRef.current);
     });
 
     return () => {
