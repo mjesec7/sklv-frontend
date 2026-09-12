@@ -550,8 +550,11 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       const h=Math.max(2.7,Math.min(4.5,Number(s.h||105)/30));
       add(taperedBoxGeometry(THREE,topW,topD,bottomW,bottomD,h),baseMat);
       const frontW=(topW+bottomW)/2*.82;
+      const sideW=(topD+bottomD)/2*.78;
       addPlanePrint(frontW,h*.72,[0,0,topD/2+.014]);
       addGuideRect(frontW,h*.72,[0,0,topD/2+.02]);
+      if(config.mode!=='front') addPlanePrint(sideW,h*.68,[topW/2+.018,0,0],[0,Math.PI/2,0]);
+      if(config.mode==='full') addPlanePrint(frontW,h*.72,[0,0,-topD/2-.014],[0,Math.PI,0]);
     };
 
     const addBox = (kind='folding') => {
@@ -564,15 +567,19 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       add(roundedPrismGeometry(THREE,w,h,d,radius,.028),baseMat);
 
       const frontH=h*.68;
-      addPlanePrint(w*.74,frontH,[0,0,d/2+.04]);
-      addGuideRect(w*.74,frontH,[0,0,d/2+.045]);
-
-      if(config.mode!=='front'){
-        addPlanePrint(w*.76,d*.72,[0,h/2+.04,0],[-Math.PI/2,0,0]);
-        addGuideRect(w*.76,d*.72,[0,h/2+.045,0],[-Math.PI/2,0,0]);
-      }
-      if(config.mode==='full'){
-        addPlanePrint(d*.68,h*.66,[w/2+.04,0,0],[0,Math.PI/2,0]);
+      if(kind==='pizza'){
+        addPlanePrint(w*.78,d*.74,[0,h/2+.04,0],[-Math.PI/2,0,0]);
+        addGuideRect(w*.78,d*.74,[0,h/2+.045,0],[-Math.PI/2,0,0]);
+        if(config.mode!=='front') addPlanePrint(w*.72,frontH,[0,0,d/2+.04]);
+        if(config.mode==='full') addPlanePrint(d*.68,h*.66,[w/2+.04,0,0],[0,Math.PI/2,0]);
+      } else {
+        addPlanePrint(w*.74,frontH,[0,0,d/2+.04]);
+        addGuideRect(w*.74,frontH,[0,0,d/2+.045]);
+        if(config.mode!=='front'){
+          addPlanePrint(w*.76,d*.72,[0,h/2+.04,0],[-Math.PI/2,0,0]);
+          addGuideRect(w*.76,d*.72,[0,h/2+.045,0],[-Math.PI/2,0,0]);
+        }
+        if(config.mode==='full') addPlanePrint(d*.68,h*.66,[w/2+.04,0,0],[0,Math.PI/2,0]);
       }
 
       add(new THREE.BoxGeometry(w*.96,.018,d*.01),seamMat,[0,h/2+.05,-d*.45]);
@@ -615,6 +622,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       addPlanePrint(w*.68,h*.58,[0,-h*.02,d/2+.03]);
       addGuideRect(w*.68,h*.58,[0,-h*.02,d/2+.035]);
       if(config.mode!=='front') addPlanePrint(w*.68,h*.58,[0,-h*.02,-d/2-.03],[0,Math.PI,0]);
+      if(config.mode==='full') addPlanePrint(d*.62,h*.54,[w/2+.03,-h*.02,0],[0,Math.PI/2,0]);
 
       if(['twisted','rope'].includes(config.pkg.profile)){
         const handleMat=dispose(new THREE.MeshPhysicalMaterial({
@@ -647,6 +655,8 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       add(geo,baseMat);
       addPlanePrint(w*.83,h*.72,[0,-.05,d/2+.075]);
       addGuideRect(w*.83,h*.72,[0,-.05,d/2+.08]);
+      if(config.mode!=='front') addPlanePrint(w*.83,h*.72,[0,-.05,-d/2-.075],[0,Math.PI,0]);
+      if(config.mode==='full') addPlanePrint(d*.7,h*.66,[w/2+.07,-.05,0],[0,Math.PI/2,0]);
       add(new THREE.BoxGeometry(w*.92,.035,d*1.05),seamMat,[0,h*.37,0]);
       add(new THREE.BoxGeometry(w*.88,.03,d*1.05),seamMat,[0,-h*.38,0]);
     };
@@ -664,8 +674,10 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       if(four){
         add(new THREE.BoxGeometry(.22,.46,d*.7),carrierMat,[0,.26,0]);
         add(new THREE.BoxGeometry(w*.7,.46,.22),carrierMat,[0,.26,0]);
+        addPlanePrint(.72,.72,[0,.505,0],[-Math.PI/2,0,0]);
       }else{
         add(new THREE.BoxGeometry(.26,.48,d*.74),carrierMat,[0,.27,0]);
+        addPlanePrint(.62,1.0,[0,.515,0],[-Math.PI/2,0,Math.PI/2]);
       }
     };
 
@@ -695,6 +707,28 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       print.rotation.y=Math.PI; print.renderOrder=4;
     };
 
+    const addFoodSleeve = () => {
+      const s=config.size;
+      const max=Math.max(Number(s.w||105),Number(s.h||135));
+      const w=3.4*Number(s.w||105)/max;
+      const h=4.8*Number(s.h||135)/max;
+      const d=Math.max(.5,2.6*Number(s.d||40)/max);
+      const shape=new THREE.Shape();
+      shape.moveTo(-w/2,-h/2);
+      shape.lineTo(w/2,-h/2);
+      shape.lineTo(w*.43,h/2);
+      shape.quadraticCurveTo(0,h*.38,-w*.43,h/2);
+      shape.closePath();
+      const geo=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025});
+      geo.center(); geo.computeVertexNormals();
+      add(geo,baseMat);
+      addPlanePrint(w*.72,h*.62,[0,-h*.05,d/2+.045]);
+      addGuideRect(w*.72,h*.62,[0,-h*.05,d/2+.05]);
+      const opening=dispose(new THREE.MeshStandardMaterial({color:0x413832,roughness:.9}));
+      add(new THREE.BoxGeometry(w*.72,.045,d*.72),opening,[0,h*.405,0],[0,0,.0]);
+      if(config.mode!=='front') addPlanePrint(w*.68,h*.58,[0,-h*.06,-d/2-.045],[0,Math.PI,0]);
+    };
+
     const addFlatSleeve = () => {
       const w=2.25,h=5.0,d=.18;
       add(roundedPrismGeometry(THREE,w,h,d,.08,.025),baseMat);
@@ -715,8 +749,8 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       case 'carrier': addCarrier(); break;
       case 'holder-sleeve': addHolderSleeve(); break;
       case 'cup-sleeve': addCupSleeve(); break;
-      case 'flat-sleeve':
-      case 'sleeve':
+      case 'sleeve': addFoodSleeve(); break;
+      case 'flat-sleeve': addFlatSleeve(); break;
       default: addFlatSleeve(); break;
     }
 
