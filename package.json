@@ -11,7 +11,8 @@
     "build:server": "vite build --ssr src/entry-server.jsx",
     "serve": "node server.js --prod",
     "preview": "node server.js --prod",
-    "assets:webp": "node scripts/convert-assets.mjs"
+    "assets:webp": "node scripts/convert-assets.mjs",
+    "deploy:cloudflare": "npx wrangler deploy"
   },
   "dependencies": {
     "gsap": "^3.15.0",
