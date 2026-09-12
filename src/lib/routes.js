@@ -15,7 +15,8 @@ export const ROUTES = {
   category: 'products/:category',
   work: 'work',
   webServices: 'services/web',
-  pricing: 'pricing'
+  pricing: 'pricing',
+  configurator: 'configurator'
 };
 
 /** Prefix a language-agnostic path with the locale segment. */
