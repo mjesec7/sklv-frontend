@@ -369,6 +369,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
     const seamMat = dispose(new THREE.MeshStandardMaterial({ color: 0x8a7768, roughness: 0.9 }));
     const innerDark = dispose(new THREE.MeshStandardMaterial({ color: 0x4b443f, roughness: 0.86 }));
     const guideMat = dispose(new THREE.MeshBasicMaterial({ color: 0x8b1e32, transparent: true, opacity: 0.68 }));
+    const guideLineMat = dispose(new THREE.LineBasicMaterial({ color: 0x8b1e32, transparent: true, opacity: 0.82 }));
 
     const root = new THREE.Group();
     root.rotation.set(-0.08, -0.42, 0);
@@ -400,7 +401,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
         new THREE.Vector3(-w/2,-h/2,0)
       ];
       const geometry = dispose(new THREE.BufferGeometry().setFromPoints(points));
-      const line = new THREE.Line(geometry, guideMat);
+      const line = new THREE.Line(geometry, guideLineMat);
       if (position) line.position.set(...position);
       if (rotation) line.rotation.set(...rotation);
       parent.add(line);
