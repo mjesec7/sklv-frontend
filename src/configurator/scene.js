@@ -82,8 +82,8 @@ function loadArtworkImage(src) {
 }
 
 function drawArtworkCanvas(canvas, config, panel, image) {
-  canvas.width = 2048;
-  canvas.height = 1024;
+  if (canvas.width !== 2048) canvas.width = 2048;
+  if (canvas.height !== 1024) canvas.height = 1024;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -265,6 +265,8 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
@@ -813,6 +815,7 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
       lastX=e.clientX;lastY=e.clientY;
       root.rotation.y+=dx*.007;
       root.rotation.x=Math.max(-.58,Math.min(.42,root.rotation.x+dy*.0055));
+      renderer.shadowMap.needsUpdate = true;
       renderNow();
     };
     const onUp=()=>{dragging=false;};
@@ -846,30 +849,73 @@ export async function mountPackagingScene({ mount, config, onStatus }) {
     resizeObserver=new ResizeObserver(resize);
     resizeObserver.observe(mount);
 
+    let lastAppearance = {
+      baseColor: config.baseColor,
+      lidColor: config.lidColor,
+      logoSrc: config.logoSrc,
+      brandText: config.brandText,
+      scale: config.scale,
+      x: config.x,
+      y: config.y,
+      rotation: config.rotation
+    };
+
     const updateAppearance = async nextConfig => {
+      const nextAppearance = {
+        baseColor: nextConfig.baseColor,
+        lidColor: nextConfig.lidColor,
+        logoSrc: nextConfig.logoSrc,
+        brandText: nextConfig.brandText,
+        scale: nextConfig.scale,
+        x: nextConfig.x,
+        y: nextConfig.y,
+        rotation: nextConfig.rotation
+      };
+
+      const artworkChanged =
+        nextAppearance.logoSrc !== lastAppearance.logoSrc ||
+        nextAppearance.brandText !== lastAppearance.brandText ||
+        nextAppearance.scale !== lastAppearance.scale ||
+        nextAppearance.x !== lastAppearance.x ||
+        nextAppearance.y !== lastAppearance.y ||
+        nextAppearance.rotation !== lastAppearance.rotation ||
+        (
+          nextAppearance.baseColor !== lastAppearance.baseColor &&
+          (!nextAppearance.logoSrc || Boolean(nextAppearance.brandText))
+        );
+
+      const baseColorChanged = nextAppearance.baseColor !== lastAppearance.baseColor;
+      const lidColorChanged = nextAppearance.lidColor !== lastAppearance.lidColor;
       config = nextConfig;
-      const revision = ++appearanceRevision;
-      const image = await loadArtworkImage(nextConfig.logoSrc);
-      if (cancelled || revision !== appearanceRevision) return;
 
-      drawArtworkCanvas(artCanvas, nextConfig, false, image);
-      drawArtworkCanvas(panelArtCanvas, nextConfig, true, image);
-      artTex.needsUpdate = true;
-      panelArtTex.needsUpdate = true;
+      if (artworkChanged) {
+        const revision = ++appearanceRevision;
+        const image = await loadArtworkImage(nextConfig.logoSrc);
+        if (cancelled || revision !== appearanceRevision) return;
+        drawArtworkCanvas(artCanvas, nextConfig, false, image);
+        drawArtworkCanvas(panelArtCanvas, nextConfig, true, image);
+        artTex.needsUpdate = true;
+        panelArtTex.needsUpdate = true;
+      }
 
-      const nextBaseColor = hexInt(nextConfig.baseColor, hexInt(nextConfig.material?.color, 0xf4efe7));
-      recolorMaterials.forEach(material => {
-        material.color?.setHex?.(nextBaseColor);
-        material.needsUpdate = true;
-      });
+      if (baseColorChanged) {
+        const nextBaseColor = hexInt(nextConfig.baseColor, hexInt(nextConfig.material?.color, 0xf4efe7));
+        recolorMaterials.forEach(material => {
+          material.color?.setHex?.(nextBaseColor);
+          material.needsUpdate = true;
+        });
+      }
 
-      const nextLidColor = lidColor(nextConfig.lidColor || nextConfig.lid?.colors?.[0] || 'clear');
-      lidMaterials.forEach(material => {
-        material.color?.setHex?.(nextLidColor);
-        material.needsUpdate = true;
-      });
+      if (lidColorChanged) {
+        const nextLidColor = lidColor(nextConfig.lidColor || nextConfig.lid?.colors?.[0] || 'clear');
+        lidMaterials.forEach(material => {
+          material.color?.setHex?.(nextLidColor);
+          material.needsUpdate = true;
+        });
+      }
 
-      renderNow();
+      lastAppearance = nextAppearance;
+      if (artworkChanged || baseColorChanged || lidColorChanged) renderNow();
     };
 
     renderNow();
