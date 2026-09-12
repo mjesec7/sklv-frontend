@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../lib/i18n.jsx';
 import { submitInquiry } from '../lib/api.js';
 import { trackLead } from '../lib/analytics.js';
@@ -24,6 +24,19 @@ export default function InquiryForm() {
   const [expanded, setExpanded] = useState(false);
   const formRef = useRef(null);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('sklv-configurator-brief');
+      if (!raw || !formRef.current) return;
+      const payload = JSON.parse(raw);
+      const message = formRef.current.elements.namedItem('message');
+      const quantity = formRef.current.elements.namedItem('quantity');
+      if (message && payload.brief) message.value = payload.brief;
+      if (quantity && payload.quantity) quantity.value = payload.quantity;
+      if (payload.quantity) setExpanded(true);
+    } catch { /* malformed or unavailable storage */ }
+  }, []);
 
   const addFiles = list => setFiles(prev => [...prev, ...Array.from(list)].slice(0, 8));
   const removeFile = i => setFiles(prev => prev.filter((_, idx) => idx !== i));
@@ -64,6 +77,7 @@ export default function InquiryForm() {
     try {
       await submitInquiry(fd);
       trackLead(String(fd.get('business_type') || ''));
+      try { localStorage.removeItem('sklv-configurator-brief'); } catch { /* private browsing */ }
       setState('done');
       form.reset();
       setFiles([]);

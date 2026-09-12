@@ -10,6 +10,7 @@ export default function Nav() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const configuratorLabel = { en: 'Configurator', ru: 'Конфигуратор', uz: 'Konfigurator' }[lang] || 'Configurator';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -43,6 +44,7 @@ export default function Nav() {
   const links = (
     <>
       <Link to={to('products')}>{t('nav_products')}</Link>
+      <Link to={to('configurator')}>{configuratorLabel}</Link>
       <Link to={to('work')}>{t('nav_work')}</Link>
       <Link to={to('pricing')}>{t('pricing_nav')}</Link>
       <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}</a>
@@ -71,10 +73,11 @@ export default function Nav() {
 
       <div className={`drawer ${open ? 'open' : ''}`}>
         <Link to={to('products')}>{t('nav_products')}<small>01</small></Link>
-        <Link to={to('work')}>{t('nav_work')}<small>02</small></Link>
-        <Link to={to('pricing')}>{t('pricing_nav')}<small>03</small></Link>
-        <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}<small>04</small></a>
-        <a href={`${home}#inquiry`} onClick={goSection('inquiry')}>{t('nav_contact')}<small>05</small></a>
+        <Link to={to('configurator')}>{configuratorLabel}<small>02</small></Link>
+        <Link to={to('work')}>{t('nav_work')}<small>03</small></Link>
+        <Link to={to('pricing')}>{t('pricing_nav')}<small>04</small></Link>
+        <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}<small>05</small></a>
+        <a href={`${home}#inquiry`} onClick={goSection('inquiry')}>{t('nav_contact')}<small>06</small></a>
         <a href={`${home}#inquiry`} onClick={goSection('inquiry')} className="btn wine">{t('nav_start')}</a>
         {langSwitch({ alignSelf: 'flex-start', marginTop: 18 })}
       </div>
