@@ -242,7 +242,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       antialias: true, alpha: false, depth: true, stencil: false,
       powerPreference: 'high-performance'
     });
-    const envTarget = dispose(makeStudioEnvironment(THREE, renderer));
+    let envTarget = dispose(makeStudioEnvironment(THREE, renderer));
     scene.environment = envTarget.texture;
     const backdrop = dispose(new THREE.CanvasTexture(makeBackdrop(config.background)));
     backdrop.colorSpace = THREE.SRGBColorSpace;
@@ -906,7 +906,14 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     resizeObserver.observe(mount);
     window.addEventListener('resize',resize);
     const onLost=e=>{e.preventDefault();onStatus?.('error');};
-    const onRestored=()=>{renderer.shadowMap.needsUpdate=true;resize();onStatus?.('ready');};
+    const onRestored=()=>{
+      // Render-target pixels are lost with the context: rebake the studio,
+      // rather than reusing an empty environment texture after recovery.
+      disposables.delete(envTarget);envTarget.dispose();
+      envTarget=dispose(makeStudioEnvironment(THREE,renderer));
+      scene.environment=envTarget.texture;
+      renderer.shadowMap.needsUpdate=true;resize();onStatus?.('ready');
+    };
     canvas.addEventListener('webglcontextlost',onLost);
     canvas.addEventListener('webglcontextrestored',onRestored);
     cleanups.push(()=>{
