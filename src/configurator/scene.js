@@ -1,5 +1,6 @@
 import { artworkLayout, printAspect } from './artwork.js';
-import { materialPreset } from './materials.js';
+import { materialPreset, createInkMaterial } from './materials.js';
+import { renderQuality, fittedDistance } from './render-quality.js';
 let threeModulePromise;
 const artworkImageCache = new Map();
 
@@ -47,36 +48,46 @@ function makeNoiseCanvas(size = 512, ribbed = false) {
   return canvas;
 }
 
-function makeStudioFace(light, warm = false, dark = false) {
-  const size = 512;
+// Continuous studio background is also visible in the transmission buffer.
+function makeBackdrop(kind = 'studio') {
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = canvas.height = 1024;
   const ctx = canvas.getContext('2d');
-  const gradient = ctx.createLinearGradient(0, 0, size, size);
-  if (dark) {
-    gradient.addColorStop(0, '#5a5652');
-    gradient.addColorStop(1, '#151515');
-  } else if (warm) {
-    gradient.addColorStop(0, '#fffaf4');
-    gradient.addColorStop(1, '#d9c9be');
-  } else if (light) {
-    gradient.addColorStop(0, '#ffffff');
-    gradient.addColorStop(0.58, '#f5f6f6');
-    gradient.addColorStop(1, '#d9dde0');
-  } else {
-    gradient.addColorStop(0, '#e8ecee');
-    gradient.addColorStop(1, '#8c9499');
-  }
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, size, size);
-  if (light) {
-    const k = size / 256;
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(25 * k, 8 * k, 60 * k, 232 * k);
-    ctx.fillStyle = '#202326'; ctx.fillRect(101 * k, 0, 20 * k, 256 * k);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(145 * k, 34 * k, 94 * k, 172 * k);
+  const gradient = ctx.createLinearGradient(0, 0, 1024, 1024);
+  const colors = kind === 'slate' ? ['#65717e', '#222a35'] : ['#faf9f6', '#c8cbd0'];
+  gradient.addColorStop(0, colors[0]); gradient.addColorStop(1, colors[1]);
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1024, 1024);
+  if (kind === 'grid') {
+    ctx.strokeStyle = '#8d96a3'; ctx.lineWidth = 2;
+    for (let i = 0; i <= 1024; i += 64) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024);
+      ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
+    }
   }
   return canvas;
+}
+
+function makeStudioEnvironment(THREE, renderer) {
+  const studio = new THREE.Scene();
+  studio.background = new THREE.Color(.12, .13, .15);
+  const objects = [];
+  const card = (position, width, height, intensity) => {
+    const geometry = new THREE.PlaneGeometry(width, height);
+    const material = new THREE.MeshBasicMaterial({color: new THREE.Color(intensity, intensity, intensity), side: THREE.DoubleSide});
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...position); mesh.lookAt(0, 0, 0); studio.add(mesh);
+    objects.push(geometry, material);
+  };
+  // Broad key, narrow edge strip, overhead card and dark negative fill.
+  card([-4, 3, 4], 2.8, 7, 4);
+  card([5, 1, 1], .8, 6, 6);
+  card([0, 6, -1], 5, 4, 2.5);
+  card([1, 2, -5], 2, 5, 3);
+  card([-3, 0, -2], 3, 7, .025);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const target = pmrem.fromScene(studio, .015, .1, 100);
+  pmrem.dispose(); objects.forEach(item => item.dispose());
+  return target;
 }
 
 function loadArtworkImage(src) {
@@ -227,57 +238,57 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xf2f0ed);
 
-    const cube = dispose(new THREE.CubeTexture([
-      makeStudioFace(true),
-      makeStudioFace(false, true),
-      makeStudioFace(true),
-      makeStudioFace(false, false, true),
-      makeStudioFace(false, true),
-      makeStudioFace(false)
-    ]));
-    cube.colorSpace = THREE.SRGBColorSpace;
-    cube.needsUpdate = true;
-    const pmrem = new THREE.PMREMGenerator(renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: false,
-      depth: true,
-      stencil: false,
+    renderer = new THREE.WebGLRenderer({
+      antialias: true, alpha: false, depth: true, stencil: false,
       powerPreference: 'high-performance'
-    }));
-    const envTarget = dispose(pmrem.fromCubemap(cube));
+    });
+    const envTarget = dispose(makeStudioEnvironment(THREE, renderer));
     scene.environment = envTarget.texture;
-    pmrem.dispose();
+    const backdrop = dispose(new THREE.CanvasTexture(makeBackdrop(config.background)));
+    backdrop.colorSpace = THREE.SRGBColorSpace;
+    scene.background = backdrop;
 
     const camera = new THREE.PerspectiveCamera(31, 1, 0.005, 200);
     camera.position.set(0.2, 1.1, 9);
 
-    const dprBoost = window.matchMedia?.('(max-width: 760px)')?.matches ? 1.12 : 1.42;
-    renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * dprBoost, 2.6));
+    // Keep full-resolution refraction in every quality mode.
+    renderer.transmissionResolutionScale = 1;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.AgXToneMapping || THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1;
     renderer.setClearColor(0xf2f0ed, 1);
     renderer.domElement.style.imageRendering = 'auto';
     if (signal?.aborted) throw new Error("Scene cancelled");
     mount.replaceChildren(renderer.domElement);
 
+    let ground, contact;
+    let frame = 0;
     const renderNow = () => {
-      if (!cancelled && renderer) renderer.render(scene, camera);
+      if (!cancelled && renderer && !renderer.getContext().isContextLost()) {
+        if (ground) ground.visible = camera.position.y > ground.position.y;
+        if (contact) contact.visible = ground.visible;
+        renderer.render(scene, camera);
+      }
     };
+    const requestRender = () => {
+      if (frame || cancelled) return;
+      frame = requestAnimationFrame(() => { frame = 0; renderNow(); });
+    };
+    cleanups.push(() => cancelAnimationFrame(frame));
 
-    const hemi = new THREE.HemisphereLight(0xfffdf9, 0x706860, 0.72);
+    const hemi = new THREE.HemisphereLight(0xfffdf9, 0x706860, 0.45);
     scene.add(hemi);
 
     // A low-intensity shadow caster plus large area lights produces the soft,
     // legible studio response used by high-end packaging mockup tools.
-    const key = new THREE.DirectionalLight(0xffffff, 1.55);
+    const key = new THREE.DirectionalLight(0xffffff, 1.25);
     key.position.set(4.8, 7.8, 5.8);
     key.castShadow = true;
-    const shadowSize = window.matchMedia?.('(max-width: 760px)')?.matches ? 2048 : 4096;
+    const shadowSize = 2048;
     key.shadow.mapSize.set(shadowSize, shadowSize);
     key.shadow.camera.near = 0.1;
     key.shadow.camera.far = 35;
@@ -289,15 +300,15 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     try {
       const { RectAreaLightUniformsLib } = await import('three/addons/lights/RectAreaLightUniformsLib.js');
       RectAreaLightUniformsLib.init();
-      const softKey = new THREE.RectAreaLight(0xffffff, 6.4, 5.8, 7.2);
+      const softKey = new THREE.RectAreaLight(0xffffff, 3.4, 5.8, 7.2);
       softKey.position.set(4.5, 5.8, 4.6);
       softKey.lookAt(0, 0.2, 0);
       scene.add(softKey);
-      const softFill = new THREE.RectAreaLight(0xe8f1ff, 3.1, 4.2, 5.5);
+      const softFill = new THREE.RectAreaLight(0xf3f6ff, 1.4, 4.2, 5.5);
       softFill.position.set(-4.8, 2.8, 3.4);
       softFill.lookAt(0, 0, 0);
       scene.add(softFill);
-      const softRim = new THREE.RectAreaLight(0xffe8dc, 3.6, 3.6, 5.6);
+      const softRim = new THREE.RectAreaLight(0xfff4ed, 2.2, 3.6, 5.6);
       softRim.position.set(2.5, 4.1, -4.8);
       softRim.lookAt(0, 0.25, 0);
       scene.add(softRim);
@@ -337,7 +348,6 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     panelArtTex.wrapS = THREE.ClampToEdgeWrapping;
     panelArtTex.wrapT = THREE.ClampToEdgeWrapping;
 
-    const finishRoughness = config.finish?.roughness ?? 0.48;
     const materialType = config.material?.type || 'paper';
     const baseColor = hexInt(config.baseColor, hexInt(config.material?.color, 0xf4efe7));
 
@@ -345,7 +355,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     const baseMat = dispose(new THREE.MeshPhysicalMaterial({
       ...preset,
       color: baseColor,
-      side: THREE.DoubleSide,
+      side: materialType.includes('plastic') ? THREE.FrontSide : THREE.DoubleSide,
       bumpMap: materialType.includes('plastic') && materialType !== 'plastic-frosted' ? null : noiseTex,
       bumpScale: preset.bumpScale || 0,
       dithering: true
@@ -353,20 +363,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
 
     recolorMaterials.push(baseMat);
 
-    const printMat = dispose(new THREE.MeshPhysicalMaterial({
-      map: artTex,
-      transparent: true,
-      alphaTest: 0.015,
-      depthWrite: false,
-      roughness: config.finish?.id === 'gloss' ? 0.18 : config.printProcess?.id === 'screen' ? 0.42 : 0.34,
-      clearcoat: config.finish?.id === 'gloss' ? 0.65 : 0.08,
-      clearcoatRoughness: 0.16,
-      metalness: 0,
-      side: THREE.FrontSide,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      envMapIntensity: 1.05,
-      dithering: true
-    }));
+    const printMat = dispose(createInkMaterial(THREE,config,artTex));
     const panelPrintMat = dispose(printMat.clone());
     panelPrintMat.map = panelArtTex;
     panelPrintMat.needsUpdate = true;
@@ -387,7 +384,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       if (rotation) mesh.rotation.set(...rotation);
       if (scale) mesh.scale.set(...scale);
       mesh.castShadow = material.transmission > 0 ? false : material !== printMat && material !== panelPrintMat;
-      mesh.receiveShadow = true;
+      mesh.receiveShadow = !material.transmission;
       parent.add(mesh);
       return mesh;
     };
@@ -512,14 +509,17 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       const clear = (config.lidColor || lid.colors?.[0]) === 'clear';
       const color = lidColor(config.lidColor || lid.colors?.[0] || 'clear');
       const lm = dispose(clear
-        ? new THREE.MeshPhysicalMaterial({ color, transparent:false, opacity:1, transmission:lid.material==='pp'?.78:.99, thickness:.025, ior:lid.material==='pp'?1.49:1.575, roughness:lid.material==='pp'?.2:.055, clearcoat:.8, side:THREE.DoubleSide })
+        ? new THREE.MeshPhysicalMaterial({ color:0xffffff, transparent:false, opacity:1, transmission:lid.material==='pp'?.94:1, thickness:.012, ior:lid.material==='pp'?1.49:1.575, roughness:lid.material==='pp'?.18:.035, clearcoat:0, side:THREE.DoubleSide })
         : new THREE.MeshPhysicalMaterial({ color, roughness:.42, clearcoat:.14, side:THREE.DoubleSide }));
+      lm.userData.clearCapable = true;
       lidMaterials.push(lm);
 
       if (lid.type === 'dome') {
-        add(new THREE.CylinderGeometry(radius*1.035,radius*1.035,.12,128),lm,[0,y+.055,0]);
-        add(new THREE.TorusGeometry(radius*1.025,.055,16,128),lm,[0,y+.125,0],[Math.PI/2,0,0]);
-        add(new THREE.SphereGeometry(radius*.94,96,42,0,Math.PI*2,0,Math.PI/2),lm,[0,y+.1,0],null,[1,.48,1]);
+        // Open snap ring and straw aperture: no solid plate across a dome.
+        add(new THREE.CylinderGeometry(radius*1.035,radius*1.035,.12,160,1,true),lm,[0,y+.055,0]);
+        add(new THREE.TorusGeometry(radius*1.025,.025,16,160),lm,[0,y+.125,0],[Math.PI/2,0,0]);
+        add(new THREE.SphereGeometry(radius*.99,160,64,0,Math.PI*2,.095,Math.PI/2-.095),lm,[0,y+.1,0],null,[1,.48,1]);
+        add(new THREE.TorusGeometry(radius*.094,.009,12,96),lm,[0,y+.1+radius*.99*.48*Math.cos(.095),0],[Math.PI/2,0,0]);
       } else if (lid.type === 'cap') {
         add(new THREE.CylinderGeometry(radius*.42,radius*.42,.42,96),lm,[0,y+.24,0]);
       } else {
@@ -811,9 +811,15 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     camera.position.set(maxDim*.11,maxDim*.12,Math.max(6.2,maxDim*2.1));
     camera.lookAt(0,0,0);
 
-    const groundY=-sizeVec.y/2-.18;
-    const groundMat=dispose(new THREE.ShadowMaterial({color:0x2a211b,opacity:.22}));
-    const ground=add(new THREE.PlaneGeometry(24,24),groundMat,[0,groundY,0],[-Math.PI/2,0,0],null,scene);
+    const groundY=-sizeVec.y/2-.025;
+    const floorGrid=dispose(new THREE.CanvasTexture(makeBackdrop('grid')));
+    floorGrid.colorSpace=THREE.SRGBColorSpace;
+    floorGrid.wrapS=floorGrid.wrapT=THREE.RepeatWrapping;
+    floorGrid.repeat.set(20,20);
+    floorGrid.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+    const groundMat=dispose(new THREE.MeshStandardMaterial({color:config.background==='slate'?0x303b49:0xdadce0,roughness:1,metalness:0,envMapIntensity:.3}));
+    if(config.background==='grid')groundMat.map=floorGrid;
+    ground=add(new THREE.PlaneGeometry(200,200),groundMat,[0,groundY,0],[-Math.PI/2,0,0],null,scene);
     ground.receiveShadow=true;
     ground.castShadow=false;
     const contactCanvas=document.createElement('canvas');contactCanvas.width=contactCanvas.height=512;
@@ -824,13 +830,8 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     contactCtx.fillStyle=gradient;contactCtx.fillRect(0,0,512,512);
     const contactTex=dispose(new THREE.CanvasTexture(contactCanvas));
     const contactMat=dispose(new THREE.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false}));
-    const contact=add(new THREE.PlaneGeometry(sizeVec.x*1.15,sizeVec.z*1.15),contactMat,[0,groundY+.005,0],[-Math.PI/2,0,0],null,scene);contact.castShadow=false;
+    contact=add(new THREE.PlaneGeometry(sizeVec.x*1.15,sizeVec.z*1.15),contactMat,[0,groundY+.005,0],[-Math.PI/2,0,0],null,scene);contact.castShadow=false;
 
-
-    const backMat=dispose(new THREE.MeshBasicMaterial({color:0xf2f0ed}));
-    const back=add(new THREE.PlaneGeometry(24,14),backMat,[0,2.5,-6.5],null,null,scene);
-    back.receiveShadow=true;
-    back.castShadow=false;
 
     const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
     if(signal?.aborted) throw new Error('Scene cancelled');
@@ -840,8 +841,11 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     controls.minDistance=.08; controls.maxDistance=maxDim*12;
     controls.zoomToCursor=true; controls.screenSpacePanning=true;
     controls.maxPolarAngle=Math.PI;
-    controls.addEventListener('change',renderNow);
+    controls.touches.ONE = THREE.TOUCH.ROTATE;
+    controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+    controls.addEventListener('change',requestRender);
     const initialPosition=camera.position.clone();
+    const homeDirection=camera.position.clone().normalize();
     const initialRoot=root.rotation.clone();
     const raycaster=new THREE.Raycaster();
     const onFocus=e=>{
@@ -858,7 +862,8 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     const inspect = view => {
       controls.target.set(0,0,0);
       root.rotation.set(0,0,0);
-      const distance=initialPosition.length();
+      const distance=fittedDistance(sizeVec,camera.aspect,camera.fov);
+      initialPosition.copy(homeDirection).multiplyScalar(distance);
       if(view==='front')camera.position.set(0,0,distance);
       else if(view==='side')camera.position.set(distance,0,0);
       else if(view==='top')camera.position.set(0,distance,.001);
@@ -868,22 +873,63 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     cleanups.push(()=>{canvas.removeEventListener('dblclick',onFocus);controls.dispose();});
 
     let firstResize=true;
+    let previousAspect=1;
+    let qualityMode=config.quality || 'studio';
     const resize=()=>{
       const rect=mount.getBoundingClientRect();
-      const w=Math.max(320,rect.width),h=Math.max(390,rect.height);
+      const w=Math.max(1,rect.width),h=Math.max(1,rect.height);
+      const quality=renderQuality(qualityMode,w,h,window.devicePixelRatio || 1,renderer.capabilities.maxTextureSize);
+      renderer.setPixelRatio(quality.pixelRatio);
       renderer.setSize(w,h,false);
+      if (key.shadow.mapSize.x !== quality.shadowSize) {
+        key.shadow.map?.dispose(); key.shadow.map=null;
+        key.shadow.mapSize.set(quality.shadowSize,quality.shadowSize);
+        renderer.shadowMap.needsUpdate=true;
+      }
       camera.aspect=w/h;
       camera.updateProjectionMatrix();
+      const distance=fittedDistance(sizeVec,camera.aspect,camera.fov);
       if(firstResize){
         firstResize=false;
-        const distance=Math.max(sizeVec.y,sizeVec.x/camera.aspect)/(2*Math.tan(camera.fov*Math.PI/360))*1.10+sizeVec.z*.42;
-        camera.position.setLength(distance);initialPosition.copy(camera.position);controls.update();
+        camera.position.copy(homeDirection).multiplyScalar(distance);
+      } else if (Math.abs(previousAspect-camera.aspect)>.001) {
+        // Preserve orbit, focus and relative zoom on rotation / split-screen.
+        const ratio=distance/fittedDistance(sizeVec,previousAspect,camera.fov);
+        camera.position.sub(controls.target).multiplyScalar(ratio).add(controls.target);
       }
-      renderNow();
+      previousAspect=camera.aspect;
+      initialPosition.copy(homeDirection).multiplyScalar(distance);
+      controls.update(); requestRender();
     };
     resize();
     resizeObserver=new ResizeObserver(resize);
     resizeObserver.observe(mount);
+    window.addEventListener('resize',resize);
+    const onLost=e=>{e.preventDefault();onStatus?.('error');};
+    const onRestored=()=>{renderer.shadowMap.needsUpdate=true;resize();onStatus?.('ready');};
+    canvas.addEventListener('webglcontextlost',onLost);
+    canvas.addEventListener('webglcontextrestored',onRestored);
+    cleanups.push(()=>{
+      window.removeEventListener('resize',resize);
+      canvas.removeEventListener('webglcontextlost',onLost);
+      canvas.removeEventListener('webglcontextrestored',onRestored);
+    });
+    const setQuality=mode=>{qualityMode=mode;resize();};
+    const setBackground=kind=>{
+      backdrop.image=makeBackdrop(kind);backdrop.needsUpdate=true;
+      groundMat.color.setHex(kind==='slate'?0x303b49:0xdadce0);
+      groundMat.map=kind==='grid'?floorGrid:null;groundMat.needsUpdate=true;
+      requestRender();
+    };
+    const exportPNG=()=>{
+      renderNow();
+      canvas.toBlob(blob=>{
+        if(!blob || cancelled)return;
+        const url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download=`SKLV-${config.pkg.id}-${config.size.id}.png`;
+        link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      },'image/png');
+    };
 
     let lastAppearance = {
       baseColor: config.baseColor,
@@ -947,11 +993,24 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       if (lidColorChanged) {
         const nextLidColor = lidColor(nextConfig.lidColor || nextConfig.lid?.colors?.[0] || 'clear');
         lidMaterials.forEach(material => {
-          material.color?.setHex?.(nextLidColor);
+          const clear=material.userData.clearCapable && nextConfig.lidColor==='clear';
+          material.color?.setHex?.(clear?0xffffff:nextLidColor);
+          if(material.userData.clearCapable){
+            material.transmission=clear?(nextConfig.lid?.material==='pp'?.94:1):0;
+            material.roughness=clear?(nextConfig.lid?.material==='pp'?.18:.035):.42;
+          }
           material.needsUpdate = true;
         });
       }
 
+      if(lidColorChanged){
+        root.traverse(mesh=>{
+          if(mesh.isMesh && lidMaterials.includes(mesh.material)){
+            mesh.castShadow=!mesh.material.transmission;mesh.receiveShadow=!mesh.material.transmission;
+          }
+        });
+        renderer.shadowMap.needsUpdate=true;
+      }
       lastAppearance = nextAppearance;
       if (artworkChanged || baseColorChanged || lidColorChanged) renderNow();
     };
@@ -980,7 +1039,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       renderer?.domElement?.remove();
     };
 
-    return { updateAppearance, destroy, inspect };
+    return { updateAppearance, destroy, inspect, setQuality, setBackground, exportPNG };
   } catch (error) {
     resizeObserver?.disconnect();
     cleanups.forEach(fn=>{try{fn();}catch{}});
@@ -999,4 +1058,5 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     }
   };
 }
+
 

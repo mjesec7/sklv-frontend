@@ -102,7 +102,7 @@
 
 .cfg-shell {
   display: grid;
-  grid-template-columns: minmax(330px, 430px) minmax(0, 1fr);
+  grid-template-columns: minmax(290px, 350px) minmax(0, 1fr);
   gap: clamp(20px, 3vw, 48px);
   align-items: start;
 }
@@ -706,4 +706,71 @@
   .cfg-inspect-toolbar { gap:4px; padding:8px; }
   .cfg-inspect-toolbar button { padding:8px; font-size:11px; }
   .cfg-camera-tools { top:78px; }
+}
+
+/* The canvas has its own measured viewport; toolbars never cover the model. */
+.cfg-workspace { min-width: 0; }
+.cfg-three-wrap {
+  min-height: 0;
+  padding-top: 78px;
+  display: flex;
+  flex-direction: column;
+  background: #ececea;
+}
+.cfg-studio-toolbar {
+  display: flex; align-items: end; flex-wrap: wrap; gap: 8px;
+  padding: 0 18px 12px; color: #493f39;
+}
+.cfg-studio-toolbar label { display: grid; gap: 5px; font-size: 10px; font-weight: 800; flex: 1 1 120px; }
+.cfg-studio-toolbar select, .cfg-studio-toolbar button, .cfg-render-state button {
+  min-height: 44px; border: 1px solid #cfc4b7; border-radius: 10px;
+  background: #fffaf2; color: #493f39; padding: 8px 10px; font: inherit; font-size: 12px;
+}
+.cfg-studio-toolbar select { width: 100%; min-width: 0; }
+.cfg-studio-toolbar button, .cfg-render-state button { cursor: pointer; }
+.cfg-studio-toolbar button:disabled, .cfg-camera-tools button:disabled { opacity: .5; cursor: default; }
+.cfg-render-viewport { position: relative; height: clamp(380px, 57dvh, 780px); min-height: 0; flex: 1 1 auto; }
+.cfg-three-stage { min-height: 0; }
+.cfg-camera-tools { position: static; justify-content: center; padding: 10px; }
+.cfg-inspect-toolbar button { min-height: 44px; }
+.cfg-orbit-hint { position: static; transform: none; max-width: none; padding: 0 18px 14px; white-space: normal; line-height: 1.6; }
+.cfg-preview-card { min-height: 0; }
+.cfg-render-state button { display: block; margin: 12px auto 0; }
+.cfg-studio-toolbar :focus-visible, .cfg-inspect-toolbar button:focus-visible, .cfg-render-state button:focus-visible { outline: 3px solid #721b2a; outline-offset: 3px; }
+.cfg-expanded {
+  position: fixed; inset: 0; z-index: 10000; padding: max(12px, env(safe-area-inset-top)) 0 max(0px, env(safe-area-inset-bottom));
+  width: 100%; height: 100dvh; border-radius: 0;
+}
+.cfg-expanded .cfg-render-viewport { height: auto; min-height: 0; }
+/* Fixed descendants must escape ancestor clipping and stacking contexts. */
+.cfg-preview-card:has(.cfg-expanded), .cfg-workspace:has(.cfg-expanded), .cfg-shell:has(.cfg-expanded) {
+  overflow: visible; transform: none; filter: none; contain: none; z-index: 10000;
+}
+.cfg-preview-card:has(.cfg-expanded) .cfg-preview-meta { visibility: hidden; }
+
+@media (max-width: 1120px) {
+  .cfg-shell { display: flex; flex-direction: column; }
+  .cfg-workspace { order: -1; width: 100%; }
+  .cfg-controls { width: 100%; }
+  .cfg-three-wrap, .cfg-three-stage, .cfg-preview-card { min-height: 0; }
+  .cfg-render-viewport { height: clamp(320px, 52dvh, 640px); }
+}
+@media (max-width: 760px) {
+  .cfg-hero { padding-bottom: 28px; }
+  .cfg-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cfg-three-wrap { padding-top: 66px; }
+  .cfg-studio-toolbar { padding: 0 12px 10px; gap: 6px; }
+  .cfg-studio-toolbar label { flex-basis: calc(50% - 6px); }
+  .cfg-studio-toolbar button { flex: 1; }
+  .cfg-render-viewport { height: clamp(290px, 46dvh, 480px); }
+  .cfg-controls input:not([type='range']):not([type='checkbox']), .cfg-controls select { font-size: 16px; }
+  .cfg-orbit-hint { font-size: 10px; padding-bottom: 10px; }
+  .cfg-expanded { padding-top: max(10px, env(safe-area-inset-top)); }
+  .cfg-meta-chip { min-width: 0; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .cfg-expanded .cfg-studio-toolbar { flex-wrap: nowrap; }
+  .cfg-expanded .cfg-studio-toolbar label { flex-basis: 100px; }
+  .cfg-expanded .cfg-orbit-hint { display: none; }
+  .cfg-expanded .cfg-camera-tools { padding: 4px; }
 }

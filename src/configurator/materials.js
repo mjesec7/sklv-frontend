@@ -16,8 +16,8 @@ export function materialPreset(config) {
 
   if(type.includes('plastic')) {
     const frosted=type==='plastic-frosted';
-    const petTransmission=frosted?.72:.995;
-    const ppTransmission=frosted?.43:.79;
+    const petTransmission=frosted?.96:1;
+    const ppTransmission=frosted?.83:.94;
     const substrateFloor=frosted?(pp?.58:.44):(pp?.16:.022);
     return {
       ...layer,
@@ -25,14 +25,16 @@ export function materialPreset(config) {
       opacity:1,
       transparent:false,
       transmission:pp?ppTransmission:petTransmission,
-      thickness:pp?.088:.02,
+      thickness:pp?.021:.0104,
       ior:pp?1.49:1.575,
       roughness:Math.max(substrateFloor,layer.roughness*(finish==='gloss'?(pp?.62:.34):1)),
-      clearcoat:frosted?.025:pp?layer.clearcoat*.18:Math.max(.55,layer.clearcoat),
-      clearcoatRoughness:frosted?.5:pp?Math.max(.18,layer.clearcoatRoughness):Math.min(.08,layer.clearcoatRoughness),
-      attenuationColor:pp?'#edf4f4':'#ffffff',
-      attenuationDistance:pp?.9:14,
-      envMapIntensity:pp?.98:1.5,
+      // Bare PET already has a dielectric reflection. A second almost mirror-like
+      // clearcoat was making the thin wall read as solid enamel.
+      clearcoat:frosted?0:layer.clearcoat*(pp?.015:.025),
+      clearcoatRoughness:layer.clearcoatRoughness,
+      attenuationColor:pp?'#fafcfb':'#ffffff',
+      attenuationDistance:pp?2:50,
+      envMapIntensity:pp?.8:1,
       specularIntensity:pp?.72:1,
       bumpScale:frosted?(pp?.006:.0045):0
     };
@@ -54,4 +56,25 @@ export function materialPreset(config) {
     clearcoatRoughness:coated?Math.min(.24,layer.clearcoatRoughness):layer.clearcoatRoughness,
     bumpScale:type==='pulp'?.026:type==='corrugated'?.013:type==='kraft'?.0085:coated?.0012:finish==='gloss'?.0007:.0025
   };
+}
+
+// Keep the printing pass in the opaque capture so the rear design refracts.
+export function createInkMaterial(THREE, config, texture) {
+  return new THREE.MeshPhysicalMaterial({
+      map: texture,
+      // Alpha-tested ink enters the opaque transmission capture, so printing on
+      // the far wall remains visible through clear plastic. Empty texels discard.
+      transparent: false,
+      alphaTest: 0.08,
+      alphaToCoverage: true,
+      depthWrite: true,
+      roughness: config.finish?.id === 'gloss' ? 0.18 : config.printProcess?.id === 'screen' ? 0.42 : 0.34,
+      clearcoat: config.finish?.id === 'gloss' ? 0.65 : 0.08,
+      clearcoatRoughness: 0.16,
+      metalness: 0,
+      side: config.material.type.includes('plastic') ? THREE.DoubleSide : THREE.FrontSide,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      envMapIntensity: 1.05,
+      dithering: true
+  });
 }

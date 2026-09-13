@@ -18,6 +18,9 @@ import '../styles/configurator.css';
 
 const COPY = {
   en: {
+    quality: 'Preview quality', studio: 'Studio', ultra: 'Ultra', smooth: 'Smooth',
+    background: 'Background', studioBackground: 'Light studio', slateBackground: 'Dark studio', gridBackground: 'Transparency grid',
+    expand: 'Expand preview', collapse: 'Close expanded preview', download: 'Save PNG', retry: 'Retry 3D',
     moveArt: "Move artwork",
     panSheet: "Pan sheet",
     zoomIn: "Zoom in",
@@ -34,7 +37,7 @@ const COPY = {
     kicker: 'Interactive packaging studio',
     title: 'Preview packaging',
     accent: 'before production.',
-    sub: 'Choose a real package format, material, lid and print process. Upload your artwork and inspect a higher-fidelity 3D mockup plus a geometry-derived manufacturing view.',
+    sub: 'Your packaging, in your design. Choose a shape, upload your artwork and explore every detail in 3D.',
     packageFamily: 'Category',
     packageType: 'Package type',
     size: 'Size / calibre',
@@ -100,6 +103,9 @@ const COPY = {
     seoDesc: 'Preview branded cups, bowls, boxes, bags, pouches and holders in higher-fidelity 3D with package-specific print zones and manufacturing views.'
   },
   ru: {
+    quality: 'Качество', studio: 'Студия', ultra: 'Ультра', smooth: 'Плавно',
+    background: 'Фон', studioBackground: 'Светлая студия', slateBackground: 'Тёмная студия', gridBackground: 'Сетка прозрачности',
+    expand: 'На весь экран', collapse: 'Закрыть полный экран', download: 'Сохранить PNG', retry: 'Повторить 3D',
     moveArt: "Двигать макет",
     panSheet: "Двигать лист",
     zoomIn: "Приблизить",
@@ -116,7 +122,7 @@ const COPY = {
     kicker: 'Интерактивная студия упаковки',
     title: 'Посмотрите упаковку',
     accent: 'до производства.',
-    sub: 'Выберите реальный формат упаковки, материал, крышку и способ печати. Загрузите макет и проверьте улучшенный 3D-мокап и геометрически рассчитанную производственную развёртку.',
+    sub: 'Ваша упаковка с вашим дизайном. Выберите форму, загрузите макет и рассмотрите каждую деталь в 3D.',
     packageFamily: 'Категория',
     packageType: 'Тип упаковки',
     size: 'Размер / калибр',
@@ -182,6 +188,9 @@ const COPY = {
     seoDesc: '3D-примерка дизайна на стаканы, боулы, коробки, пакеты, паучи и холдеры с корректными зонами печати и производственными видами.'
   },
   uz: {
+    quality: 'Sifat', studio: 'Studiya', ultra: 'Ultra', smooth: 'Ravon',
+    background: 'Fon', studioBackground: 'Yorug‘ studiya', slateBackground: 'Qorong‘i studiya', gridBackground: 'Shaffoflik to‘ri',
+    expand: 'Kengaytirish', collapse: 'Kengaytirilgan ko‘rinishni yopish', download: 'PNG saqlash', retry: '3D qayta urinish',
     moveArt: "Dizaynni surish",
     panSheet: "Varaqni surish",
     zoomIn: "Yaqinlashtirish",
@@ -291,6 +300,36 @@ function Preview3D({ config, text }) {
   const mountRef = useRef(null);
   const controllerRef = useRef(null);
   const [status, setStatus] = useState('loading');
+  const [quality, setQuality] = useState('studio');
+  const [background, setBackground] = useState('studio');
+  const [expanded, setExpanded] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const wrapRef = useRef(null);
+  const expandButtonRef = useRef(null);
+  const renderSettings = useRef({quality, background});
+  renderSettings.current = {quality, background};
+
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const previousFocus = document.activeElement;
+    const onKey = event => {
+      if (event.key === 'Escape') setExpanded(false);
+      if (event.key !== 'Tab') return;
+      const elements = [...wrapRef.current.querySelectorAll('button:not(:disabled),select:not(:disabled),[tabindex="0"]')];
+      const first = elements[0], last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    expandButtonRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKey);
+      previousFocus?.focus?.();
+    };
+  }, [expanded]);
   const appearanceConfig = useThrottledValue(config, 42);
   const latestConfigRef = useRef(config);
   latestConfigRef.current = config;
@@ -303,7 +342,7 @@ function Preview3D({ config, text }) {
     config.finish.id,
     config.printProcess?.id || 'no-print-process',
     config.mode,
-    config.showGuides ? 'guides' : 'no-guides'
+    config.showGuides ? 'guides' : 'no-guides', retry
   ].join('|');
 
   useEffect(() => {
@@ -317,7 +356,7 @@ function Preview3D({ config, text }) {
     mountPackagingScene({
       mount,
       signal: abort.signal,
-      config,
+      config: {...config, ...renderSettings.current},
       onStatus: next => { if (active) setStatus(next); }
     }).then(controller => {
       if (!active) {
@@ -325,6 +364,8 @@ function Preview3D({ config, text }) {
         return;
       }
       controllerRef.current = controller;
+      controller?.setQuality?.(renderSettings.current.quality);
+      controller?.setBackground?.(renderSettings.current.background);
       controller?.updateAppearance?.(latestConfigRef.current);
     });
 
@@ -351,12 +392,24 @@ function Preview3D({ config, text }) {
   ]);
 
   return (
-    <div className="cfg-three-wrap">
-      <div ref={mountRef} className="cfg-three-stage" />
-      {status === 'loading' && <div className="cfg-render-state">{text.rendererLoading}</div>}
-      {status === 'error' && <div className="cfg-render-state error">{text.rendererFallback}</div>}
-      <div className="cfg-inspect-toolbar cfg-camera-tools">
-        {[['front',text.cameraFront],['side',text.cameraSide],['top',text.cameraTop],['reset',text.fitView]].map(([id,label])=><button key={id} type="button" onClick={()=>controllerRef.current?.inspect?.(id)}>{label}</button>)}
+    <div ref={wrapRef} className={`cfg-three-wrap${expanded ? ' cfg-expanded' : ''}`} role={expanded ? 'dialog' : undefined} aria-modal={expanded || undefined} aria-label={expanded ? text.view3d : undefined}>
+      <div className="cfg-studio-toolbar">
+        <label>{text.quality}<select value={quality} onChange={event => {setQuality(event.target.value);controllerRef.current?.setQuality?.(event.target.value);}}>
+          {['smooth','studio','ultra'].map(value => <option key={value} value={value}>{text[value]}</option>)}
+        </select></label>
+        <label>{text.background}<select value={background} onChange={event => {setBackground(event.target.value);controllerRef.current?.setBackground?.(event.target.value);}}>
+          <option value="studio">{text.studioBackground}</option><option value="slate">{text.slateBackground}</option><option value="grid">{text.gridBackground}</option>
+        </select></label>
+        <button type="button" disabled={status !== 'ready'} onClick={() => controllerRef.current?.exportPNG?.()}>{text.download}</button>
+        <button ref={expandButtonRef} type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? text.collapse : text.expand}</button>
+      </div>
+      <div className="cfg-render-viewport">
+        <div ref={mountRef} className="cfg-three-stage" />
+        {status === 'loading' && <div className="cfg-render-state" role="status">{text.rendererLoading}</div>}
+        {status === 'error' && <div className="cfg-render-state error" role="status">{text.rendererFallback}<button type="button" onClick={() => setRetry(value => value + 1)}>{text.retry}</button></div>}
+      </div>
+      <div className="cfg-inspect-toolbar cfg-camera-tools" aria-label={text.view3d}>
+        {[['front',text.cameraFront],['side',text.cameraSide],['top',text.cameraTop],['reset',text.fitView]].map(([id,label])=><button key={id} type="button" disabled={status !== 'ready'} onClick={()=>controllerRef.current?.inspect?.(id)}>{label}</button>)}
       </div>
       <div className="cfg-orbit-hint">{text.inspectionHint}</div>
     </div>
@@ -762,4 +815,5 @@ export default function Configurator() {
     </main>
   );
 }
+
 

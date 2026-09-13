@@ -14,9 +14,9 @@ export const FINISHES = [
 ];
 
 const MAT = {
-  petClear: { id: 'pet-clear', names: { en: 'Clear PET', ru: 'Прозрачный PET', uz: 'Shaffof PET' }, type: 'plastic-clear', color: '#eaf1f3' },
+  petClear: { id: 'pet-clear', names: { en: 'Clear PET', ru: 'Прозрачный PET', uz: 'Shaffof PET' }, type: 'plastic-clear', color: '#ffffff' },
   petFrost: { id: 'pet-frost', names: { en: 'Frosted PET', ru: 'Матовый PET', uz: 'Mat PET' }, type: 'plastic-frosted', color: '#e7ecec' },
-  rpet: { id: 'rpet', names: { en: 'rPET', ru: 'rPET', uz: 'rPET' }, type: 'plastic-clear', color: '#e5eded' },
+  rpet: { id: 'rpet', names: { en: 'rPET', ru: 'rPET', uz: 'rPET' }, type: 'plastic-clear', color: '#fafdfb' },
   ppClear: { id: 'pp-clear', names: { en: 'Clear PP', ru: 'Прозрачный PP', uz: 'Shaffof PP' }, type: 'plastic-clear', color: '#edf3f3' },
   ppFrost: { id: 'pp-frost', names: { en: 'Frosted PP', ru: 'Матовый PP', uz: 'Mat PP' }, type: 'plastic-frosted', color: '#e8eded' },
   whitePaper: { id: 'white-paper', names: { en: 'White paperboard', ru: 'Белый картон', uz: 'Oq karton' }, type: 'paper', color: '#f4efe7' },
