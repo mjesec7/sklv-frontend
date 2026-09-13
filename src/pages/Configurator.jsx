@@ -14,10 +14,18 @@ import {
 } from '../configurator/catalog.js';
 import DielinePreview from '../configurator/DielinePreview.jsx';
 import { mountPackagingScene } from '../configurator/scene.js';
+import { cupDiameters, thicknessLimits, resolveCupSize } from '../configurator/cup-dimensions.js';
 import '../styles/configurator.css';
 
 const COPY = {
   en: {
+    cupDimensions: 'Cup dimensions', rimWidth: 'Rim diameter / width', wallThickness: 'Wall thickness',
+    estimatedCapacity: 'Estimated brimful capacity', dimensionReset: 'Reset dimensions',
+    dimensionNote: 'Preview limits; final thickness, strength and lid fit are confirmed with the factory. Thickness alone is not a quality grade.',
+    dimensionsHelp: 'About these limits',
+    dimensionDetail: 'Rim choices follow catalogue sizes. Wall-thickness ranges are design limits, not international certification. Food-contact compliance requires material and migration-test documentation.',
+    thicknessUnit: 'Wall', dimensionsChanged: 'Width changes capacity; the preview recalculates it.',
+
     quality: 'Preview quality', studio: 'Studio', ultra: 'Ultra', smooth: 'Smooth',
     background: 'Background', studioBackground: 'Light studio', slateBackground: 'Dark studio', gridBackground: 'Transparency grid',
     expand: 'Expand preview', collapse: 'Close expanded preview', download: 'Save PNG', retry: 'Retry 3D',
@@ -42,7 +50,7 @@ const COPY = {
     packageType: 'Package type',
     size: 'Size / calibre',
     material: 'Material',
-    lid: 'Compatible lid',
+    lid: 'Lids by rim diameter',
     lidColor: 'Lid colour',
     noLid: 'No lid',
     finish: 'Surface finish',
@@ -103,6 +111,13 @@ const COPY = {
     seoDesc: 'Preview branded cups, bowls, boxes, bags, pouches and holders in higher-fidelity 3D with package-specific print zones and manufacturing views.'
   },
   ru: {
+    cupDimensions: 'Размеры стакана', rimWidth: 'Диаметр горловины / ширина', wallThickness: 'Толщина стенки',
+    estimatedCapacity: 'Расчётный объём до края', dimensionReset: 'Сбросить размеры',
+    dimensionNote: 'Пределы для макета. Толщину, прочность и посадку крышки подтверждает завод. Толщина сама по себе не определяет качество.',
+    dimensionsHelp: 'Об ограничениях',
+    dimensionDetail: 'Диаметры взяты из каталога. Диапазоны толщины — ограничения макета, а не международная сертификация. Пищевую безопасность подтверждают документы на материал и миграционные испытания.',
+    thicknessUnit: 'Стенка', dimensionsChanged: 'При изменении ширины объём пересчитывается.',
+
     quality: 'Качество', studio: 'Студия', ultra: 'Ультра', smooth: 'Плавно',
     background: 'Фон', studioBackground: 'Светлая студия', slateBackground: 'Тёмная студия', gridBackground: 'Сетка прозрачности',
     expand: 'На весь экран', collapse: 'Закрыть полный экран', download: 'Сохранить PNG', retry: 'Повторить 3D',
@@ -127,7 +142,7 @@ const COPY = {
     packageType: 'Тип упаковки',
     size: 'Размер / калибр',
     material: 'Материал',
-    lid: 'Совместимая крышка',
+    lid: 'Крышки по диаметру',
     lidColor: 'Цвет крышки',
     noLid: 'Без крышки',
     finish: 'Покрытие',
@@ -188,6 +203,13 @@ const COPY = {
     seoDesc: '3D-примерка дизайна на стаканы, боулы, коробки, пакеты, паучи и холдеры с корректными зонами печати и производственными видами.'
   },
   uz: {
+    cupDimensions: 'Stakan o‘lchamlari', rimWidth: 'Og‘iz diametri / kenglik', wallThickness: 'Devor qalinligi',
+    estimatedCapacity: 'Chetigacha hisoblangan hajm', dimensionReset: 'O‘lchamlarni tiklash',
+    dimensionNote: 'Maket chegaralari. Yakuniy qalinlik, mustahkamlik va qopqoq mosligini zavod tasdiqlaydi. Qalinlikning o‘zi sifat darajasi emas.',
+    dimensionsHelp: 'Chegaralar haqida',
+    dimensionDetail: 'Diametrlar katalog o‘lchamlariga asoslangan. Qalinlik diapazoni maket chegarasi, xalqaro sertifikat emas. Oziq-ovqatga moslik material hujjatlari va migratsiya sinovlari bilan tasdiqlanadi.',
+    thicknessUnit: 'Devor', dimensionsChanged: 'Kenglik o‘zgarsa, hajm qayta hisoblanadi.',
+
     quality: 'Sifat', studio: 'Studiya', ultra: 'Ultra', smooth: 'Ravon',
     background: 'Fon', studioBackground: 'Yorug‘ studiya', slateBackground: 'Qorong‘i studiya', gridBackground: 'Shaffoflik to‘ri',
     expand: 'Kengaytirish', collapse: 'Kengaytirilgan ko‘rinishni yopish', download: 'PNG saqlash', retry: '3D qayta urinish',
@@ -212,7 +234,7 @@ const COPY = {
     packageType: 'Qadoq turi',
     size: 'O‘lcham / kalibr',
     material: 'Material',
-    lid: 'Mos qopqoq',
+    lid: 'Diametrga mos qopqoqlar',
     lidColor: 'Qopqoq rangi',
     noLid: 'Qopqoqsiz',
     finish: 'Qoplama',
@@ -296,7 +318,8 @@ function useThrottledValue(value, interval = 42) {
   return throttled;
 }
 
-function Preview3D({ config, text }) {
+function Preview3D({ config: requestedConfig, text }) {
+  const config = useThrottledValue(requestedConfig, 100);
   const mountRef = useRef(null);
   const controllerRef = useRef(null);
   const [status, setStatus] = useState('loading');
@@ -336,7 +359,7 @@ function Preview3D({ config, text }) {
 
   const structuralKey = [
     config.pkg.id,
-    config.size.id,
+    config.size.id, config.size.top, config.size.bottom, config.size.height, config.size.wallThicknessMm,
     config.material.id,
     config.lid?.id || 'no-lid',
     config.finish.id,
@@ -436,10 +459,20 @@ export default function Configurator() {
   const pkg = useMemo(() => getPackage(packageId), [packageId]);
 
   const [sizeId, setSizeId] = useState(pkg.sizes[0].id);
-  const size = useMemo(() => pkg.sizes.find(item => item.id === sizeId) || pkg.sizes[0], [pkg, sizeId]);
+  const baseSize = useMemo(() => pkg.sizes.find(item => item.id === sizeId) || pkg.sizes[0], [pkg, sizeId]);
 
   const [materialId, setMaterialId] = useState(pkg.defaultMaterial || pkg.materials[0].id);
   const material = useMemo(() => getMaterial(pkg, materialId), [pkg, materialId]);
+  const [cupEdits, setCupEdits] = useState({});
+  const dimensionKey = `${pkg.id}:${baseSize.id}`;
+  const currentEdits = cupEdits.key === dimensionKey ? cupEdits : {};
+  const thicknessRange = thicknessLimits(material);
+  const size = useMemo(() => resolveCupSize(pkg, baseSize, currentEdits.diameter, material,
+    currentEdits.materialId === material.id ? currentEdits.thickness : undefined),
+    [pkg,baseSize,currentEdits.diameter,currentEdits.thickness,currentEdits.materialId,material]);
+  const diameters = useMemo(() => cupDiameters(pkg,baseSize),[pkg,baseSize]);
+  const updateDimensions = next => setCupEdits({key:dimensionKey, materialId:material.id, diameter:size.top, thickness:size.wallThicknessMm, ...next});
+
 
   const [finishId, setFinishId] = useState('satin');
   const availableFinishes = useMemo(() => {
@@ -547,6 +580,7 @@ export default function Configurator() {
   };
 
   const config = useMemo(() => ({
+    lang,
     pkg,
     size,
     material,
@@ -565,7 +599,7 @@ export default function Configurator() {
     rotation,
     showGuides, safeLock
   }), [
-    pkg, size, material, finish, lid, lidColor, printProcess, baseColor,
+    lang, pkg, size, material, finish, lid, lidColor, printProcess, baseColor,
     logoSrc, fileName, brandText, mode, scale, x, y, rotation, showGuides, safeLock
   ]);
 
@@ -579,6 +613,8 @@ export default function Configurator() {
     text.packageType + ': ' + productName,
     text.size + ': ' + size.label,
     text.material + ': ' + materialName,
+    pkg.model === 'cup' ? `${text.cupDimensions}: Ø${size.top} × H${size.height} mm; ${text.wallThickness}: ${size.wallThicknessMm.toFixed(2)} mm; ${text.estimatedCapacity}: ≈${size.estimatedVolumeMl} ml` : '',
+    pkg.model === 'cup' ? text.dimensionNote : '',
     lid ? text.lid + ': ' + lid.label : '',
     lid ? text.lidColor + ': ' + lidColor : '',
     text.finish + ': ' + finishName,
@@ -596,7 +632,8 @@ export default function Configurator() {
         brief,
         quantity: String(quantity || ''),
         packageId,
-        fileName
+        fileName,
+        cupDimensions: pkg.model === 'cup' ? {top:size.top,bottom:size.bottom,height:size.height,wallThicknessMm:size.wallThicknessMm,estimatedVolumeMl:size.estimatedVolumeMl} : null
       }));
     } catch { /* storage can be unavailable in private mode */ }
     setSaved(true);
@@ -668,6 +705,30 @@ export default function Configurator() {
                   </select>
                 </div>
               </div>
+
+              {pkg.model === 'cup' && <fieldset className="cfg-dimensions full">
+                <legend>{text.cupDimensions}</legend>
+                <div className="cfg-control-group">
+                  <label htmlFor="cfg-rim-width">{text.rimWidth}</label>
+                  <select id="cfg-rim-width" value={size.top} onChange={event => updateDimensions({diameter:Number(event.target.value)})}>
+                    {diameters.map(diameter => <option key={diameter} value={diameter}>Ø{diameter} mm</option>)}
+                  </select>
+                </div>
+                <div className="cfg-control-group">
+                  <label htmlFor="cfg-wall-thickness">{text.wallThickness} <output htmlFor="cfg-wall-thickness">{size.wallThicknessMm.toFixed(2)} mm</output></label>
+                  <input id="cfg-wall-thickness" type="range" min={thicknessRange.min} max={thicknessRange.max} step={thicknessRange.step} value={size.wallThicknessMm}
+                    aria-valuetext={`${size.wallThicknessMm.toFixed(2)} mm`} onChange={event => updateDimensions({thickness:Number(event.target.value)})} />
+                  <div className="cfg-dimension-range"><span>{thicknessRange.min.toFixed(2)} mm</span><span>{thicknessRange.max.toFixed(2)} mm</span></div>
+                </div>
+                <div className="cfg-dimension-readout" aria-live="polite">
+                  <strong>Ø{size.top} × H{size.height} mm</strong>
+                  <span>{text.estimatedCapacity}: ≈{size.estimatedVolumeMl} ml</span>
+                  <small>{text.dimensionsChanged}</small>
+                </div>
+                <p>{text.dimensionNote}</p>
+                <details><summary>{text.dimensionsHelp}</summary><p>{text.dimensionDetail}</p></details>
+                <button type="button" className="cfg-reset" onClick={() => setCupEdits({})}>{text.dimensionReset}</button>
+              </fieldset>}
 
               <div className="cfg-two">
                 <div className="cfg-control-group">
@@ -802,6 +863,7 @@ export default function Configurator() {
                   <span>{text.brief}</span>
                   <strong>{Number(quantity || 0).toLocaleString('en-US')} pcs · {productName}</strong>
                   <small>{size.label} · {materialName} · {processName}</small>
+                  {pkg.model === 'cup' && <small>{text.wallThickness}: {size.wallThicknessMm.toFixed(2)} mm · {text.estimatedCapacity}: ≈{size.estimatedVolumeMl} ml</small>}
                   <small>{text.moq}</small>
                 </div>
                 <Link to={to('') + '#inquiry'} className="btn wine" onClick={saveForQuote}>

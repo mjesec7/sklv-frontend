@@ -774,3 +774,25 @@
   .cfg-expanded .cfg-orbit-hint { display: none; }
   .cfg-expanded .cfg-camera-tools { padding: 4px; }
 }
+
+/* Quiet, continuous studio surface and physical cup controls. */
+.cfg-page { background: #f6f3ee; }
+.cfg-preview-card { background: #f8f8f6; box-shadow: 0 14px 44px rgba(35,22,14,.07); }
+.cfg-preview-card::after { display: none; }
+.cfg-three-wrap { background: #f8f8f6; }
+.cfg-dimensions { min-width: 0; margin: 0; padding: 16px; display: grid; gap: 14px; border: 1px solid var(--line); border-radius: 14px; }
+.cfg-dimensions legend { padding: 0 6px; font-size: 12px; font-weight: 800; color: var(--burgundy); }
+.cfg-dimensions input[type='range'] { width: 100%; min-height: 32px; accent-color: var(--burgundy); }
+.cfg-dimensions output { float: right; font-variant-numeric: tabular-nums; color: var(--burgundy); }
+.cfg-dimension-range { display: flex; justify-content: space-between; margin-top: -8px; color: var(--muted); font-size: 11px; }
+.cfg-dimension-readout { display: grid; gap: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cfg-dimensions p, .cfg-dimensions details { font-size: 11px; line-height: 1.6; color: var(--muted); margin: 0; }
+.cfg-dimensions summary { cursor: pointer; min-height: 32px; display: list-item; }
+.cfg-dimensions details p { margin-top: 8px; }
+.cfg-dimensions .cfg-reset { min-height: 44px; }
+.cfg-dimensions :focus-visible { outline: 3px solid var(--burgundy); outline-offset: 3px; }
+
+.cfg-manufacturing-dimensions{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin:16px 0 0;text-align:left}
+.cfg-manufacturing-dimensions div{padding:12px;border:1px solid #ded7ce;border-radius:10px;background:#fffdf9}
+.cfg-manufacturing-dimensions dt{font-size:11px;color:#76685e}
+.cfg-manufacturing-dimensions dd{margin:4px 0 0;font-size:13px;font-weight:700;color:#332b25;font-variant-numeric:tabular-nums}

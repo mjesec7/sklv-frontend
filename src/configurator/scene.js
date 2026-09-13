@@ -1,6 +1,8 @@
 import { artworkLayout, printAspect } from './artwork.js';
 import { materialPreset, createInkMaterial } from './materials.js';
 import { renderQuality, fittedDistance } from './render-quality.js';
+import { carrierLayout } from './manufacturing.js';
+import { cupRadiusAt, cupWallProfile, cupRimRadius, normalizeThickness } from './cup-dimensions.js';
 let threeModulePromise;
 const artworkImageCache = new Map();
 
@@ -54,7 +56,7 @@ function makeBackdrop(kind = 'studio') {
   canvas.width = canvas.height = 1024;
   const ctx = canvas.getContext('2d');
   const gradient = ctx.createLinearGradient(0, 0, 1024, 1024);
-  const colors = kind === 'slate' ? ['#65717e', '#222a35'] : ['#faf9f6', '#c8cbd0'];
+  const colors = kind === 'slate' ? ['#303742', '#303742'] : ['#f8f8f6', '#f8f8f6'];
   gradient.addColorStop(0, colors[0]); gradient.addColorStop(1, colors[1]);
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1024, 1024);
   if (kind === 'grid') {
@@ -420,24 +422,6 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       parent.add(line);
     };
 
-    const makeCupProfile = (height, topR, bottomR, profile) => {
-      const pts = [];
-      const steps = 16;
-      for (let i = 0; i <= steps; i += 1) {
-        const t = i / steps;
-        let r = bottomR + (topR - bottomR) * t;
-        if (profile === 'u') {
-          const bulge = Math.sin(Math.PI * t) * (topR - bottomR) * 0.18;
-          r += bulge;
-        } else if (profile === 'short' || profile === 'salad') {
-          r += Math.sin(Math.PI * t) * topR * 0.018;
-        }
-        if (i === 0) r *= profile === 'u' ? 0.96 : 0.985;
-        pts.push(new THREE.Vector2(r, -height / 2 + height * t));
-      }
-      return pts;
-    };
-
     // Hollow profiles, physical proportions and independent outer printable skin.
     const addVessel = (bowl = false) => {
       const size = config.size, topR = bowl ? 2.05 : 1.46;
@@ -447,26 +431,17 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       const profile = config.pkg.profile;
       const plastic = materialType.includes('plastic');
       const pp = config.material.id.startsWith('pp-');
-      const thick = unit * (plastic ? (pp ? .65 : .32) : .38);
-      const pts = [];
-      const at = t => {
-        let r = bottomR + (topR - bottomR) * t;
-        if (profile === 'u') r = bottomR + (topR - bottomR) * Math.sqrt(Math.max(0, 1 - (1-t)**2));
-        if (pp) r += Math.sin(Math.PI*t) * .035;
-        return r;
-      };
-      for (let i=0; i<=48; i++) {
-        const t=i/48;
-        pts.push(new THREE.Vector2(at(t), -h/2+h*t));
-      }
-      const closed = [new THREE.Vector2(0,-h/2+.055), new THREE.Vector2(bottomR*.7,-h/2+.035), ...pts];
-      for (let i=48; i>=0; i--) closed.push(new THREE.Vector2(at(i/48)-thick,-h/2+h*i/48+thick));
-      closed.push(new THREE.Vector2(0,-h/2+thick+.055));
-      add(new THREE.LatheGeometry(closed, 128), baseMat);
+      const wallMm = size.wallThicknessMm ?? normalizeThickness(config.material);
+      const thick = unit * wallMm;
+      const at = t => cupRadiusAt(size,profile,t)*unit;
+      const wall = cupWallProfile(size,profile,wallMm);
+      const toScene = ([r,y]) => new THREE.Vector2(r*unit,y*unit-h/2);
+      const pts = wall.outer.map(toScene);
+      add(new THREE.LatheGeometry(wall.closed.map(toScene),192),baseMat);
       let printPts = pts;
       if (profile === 'double' || profile === 'ripple') {
         printPts = pts.map(p=>new THREE.Vector2(p.x+.035,p.y));
-        const jacket = printPts.filter((p,i)=>i>1&&i<46);
+        const jacket = printPts.filter((p,i)=>i>pts.length*.03&&i<pts.length*.96);
         const shell = [...jacket, ...jacket.slice().reverse().map(p=>new THREE.Vector2(p.x-.014,p.y)),jacket[0]];
         const jacketGeo = new THREE.LatheGeometry(shell, profile==='ripple'?256:128);
         if(profile==='ripple') {
@@ -485,12 +460,12 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       }
       const inkGeo = new THREE.LatheGeometry(printPts.map(p=>new THREE.Vector2(p.x+.002,p.y)),128);
       const ink = add(inkGeo,printMat); ink.rotation.y=Math.PI; ink.renderOrder=4;
-      const rim = plastic ? (pp ? .038 : .021) : .049;
-      add(new THREE.TorusGeometry(topR-thick/2,rim,16,128),baseMat,[0,h/2,0],[Math.PI/2,0,0]);
+      const rim = cupRimRadius(size)*unit;
+      add(new THREE.TorusGeometry(topR-rim,rim,20,192),baseMat,[0,h/2,0],[Math.PI/2,0,0]);
       if (plastic) {
         // Thermoformed stacking bead and concentric base tooling.
         add(new THREE.TorusGeometry(at(.965)+.003,pp?.025:.011,12,128),baseMat,[0,h*.465,0],[Math.PI/2,0,0]);
-        for(const f of [.7,.9]) add(new THREE.TorusGeometry(bottomR*f,pp?.015:.008,10,96),baseMat,[0,-h/2+.042,0],[Math.PI/2,0,0]);
+        for(const f of [.7,.9]) add(new THREE.TorusGeometry(at(0)*f,Math.max(.004,thick*.45),12,128),baseMat,[0,-h/2+thick*.5,0],[Math.PI/2,0,0]);
       } else {
         add(new THREE.TorusGeometry(bottomR-.025,.024,12,128),baseMat,[0,-h/2+.01,0],[Math.PI/2,0,0]);
         const seam = pts.map(p=>new THREE.Vector3(-.012,p.y,-p.x-.003));
@@ -644,18 +619,16 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       const s=config.size,unit=4.25/Math.max(s.w,s.d),w=s.w*unit,d=s.d*unit,h=s.h*unit;
       tray(w,d,w*.83,d*.83,h*.5,-h*.25);
       // Inverted upper tray, joined by a real rear hinge and front locking tab.
-      tray(w*.84,d*.84,w,d,h*.46,h*.24,true);
+      tray(w*.84,d*.84,w,d,h*.5,h*.25,true);
       board(w*.7,.055,[0,.01,-d/2],[Math.PI/2,0,0]);
       board(w*.22,.15,[0,0,d/2+.015]);
-      addPlanePrint(w*.72,d*.72,[0,h*.47+.024,0],[-Math.PI/2,0,0]);
+      addPlanePrint(w*.72,d*.72,[0,h*.5+.024,0],[-Math.PI/2,0,0]);
     };
 
     const addBag = () => {
       const s=config.size;
       const max=Math.max(Number(s.w||260),Number(s.h||320));
-      const w=4.0*Number(s.w||260)/max;
-      const h=5.0*Number(s.h||320)/max;
-      const d=Math.max(.42,3.2*Number(s.d||120)/max);
+      const unit=4.5/max,w=Number(s.w)*unit,h=Number(s.h)*unit,d=Number(s.d)*unit;
       const t=.045;
       add(roundedPrismGeometry(THREE,w,h,t,.055,.012),baseMat,[0,0,d/2]);
       add(roundedPrismGeometry(THREE,w,h,t,.055,.012),baseMat,[0,0,-d/2]);
@@ -669,7 +642,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       addPlanePrint(w*.68,h*.58,[0,-h*.02,d/2+.03]);
       addGuideRect(w*.68,h*.58,[0,-h*.02,d/2+.035]);
       if(config.mode!=='front') addPlanePrint(w*.68,h*.58,[0,-h*.02,-d/2-.03],[0,Math.PI,0]);
-      if(config.mode==='full') addPlanePrint(d*.62,h*.54,[w/2+.03,-h*.02,0],[0,Math.PI/2,0]);
+      if(config.mode==='full') for(const sign of [-1,1])addPlanePrint(d*.62,h*.54,[sign*(w/2+.03),-h*.02,0],[0,sign*Math.PI/2,0]);
 
       if(['twisted','rope'].includes(config.pkg.profile)){
         const handleMat=dispose(new THREE.MeshPhysicalMaterial({
@@ -694,65 +667,55 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     const addPouch = () => {
       const s=config.size;
       const max=Math.max(Number(s.w||160),Number(s.h||230));
-      const w=3.65*Number(s.w||160)/max;
-      const h=5.0*Number(s.h||230)/max;
-      const d=Math.max(.34,Number(s.gusset||40)/max*2.2);
+      const unit=4.5/max,w=Number(s.w)*unit,h=Number(s.h)*unit,d=2*Number(s.gusset)*unit;
       const shape=roundedRectShape(THREE,w,h,.16);
       const geo=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelSegments:5,bevelSize:.06,bevelThickness:.06});
       geo.center(); geo.computeVertexNormals();
       add(geo,baseMat);
-      addPlanePrint(w*.83,h*.72,[0,-.05,d/2+.075]);
-      addGuideRect(w*.83,h*.72,[0,-.05,d/2+.08]);
-      if(config.mode!=='front') addPlanePrint(w*.83,h*.72,[0,-.05,-d/2-.075],[0,Math.PI,0]);
-      if(config.mode==='full') addPlanePrint(d*.7,h*.66,[w/2+.07,-.05,0],[0,Math.PI/2,0]);
+      addPlanePrint(w*.83,h*.72,[0,-h*.01,d/2+.075]);
+      addGuideRect(w*.83,h*.72,[0,-h*.01,d/2+.08]);
+      if(config.mode!=='front') addPlanePrint(w*.83,h*.72,[0,-h*.01,-d/2-.075],[0,Math.PI,0]);
       add(new THREE.BoxGeometry(w*.92,.035,d*1.05),seamMat,[0,h*.37,0]);
       add(new THREE.BoxGeometry(w*.88,.03,d*1.05),seamMat,[0,-h*.38,0]);
     };
 
     const addCarrier = () => {
-      const four=config.size.cups===4;
-      const w=four?4.6:4.7, d=four?4.6:2.6, h=.34;
-      const carrierMat=baseMat;
-      add(roundedPrismGeometry(THREE,w,h,d,.18,.045),carrierMat);
-      const positions=four?[[-1.15,0,-1.05],[1.15,0,-1.05],[-1.15,0,1.05],[1.15,0,1.05]]:[[-1.22,0,0],[1.22,0,0]];
-      positions.forEach(([x,y,z])=>{
-        add(new THREE.TorusGeometry(.72,.16,18,72),carrierMat,[x,h*.55,z],[Math.PI/2,0,0]);
-        add(new THREE.CircleGeometry(.57,64),innerDark,[x,h*.58,z],[-Math.PI/2,0,0]);
+      const layout=carrierLayout(config.size),unit=4.6/Math.max(layout.w,layout.d);
+      const w=layout.w*unit,d=layout.d*unit,h=.28,rim=layout.rim*unit/2;
+      // Nominal tray footprint. Recesses are visual approximations, not mould data.
+      add(roundedPrismGeometry(THREE,w,h,d,.12,.025),baseMat);
+      layout.centers.forEach(([cx,cy])=>{
+        const x=(cx-layout.w/2)*unit,z=(cy-layout.d/2)*unit;
+        const pts=[new THREE.Vector2(rim*.58,.01),new THREE.Vector2(rim*.60,.07),new THREE.Vector2(rim*.72,.28),new THREE.Vector2(rim*.85,.34)];
+        add(new THREE.LatheGeometry(pts,96),baseMat,[x,0,z]);
+        add(new THREE.CircleGeometry(rim*.59,96),baseMat,[x,.012,z],[-Math.PI/2,0,0]);
       });
-      if(four){
-        add(new THREE.BoxGeometry(.22,.46,d*.7),carrierMat,[0,.26,0]);
-        add(new THREE.BoxGeometry(w*.7,.46,.22),carrierMat,[0,.26,0]);
-        addPlanePrint(.72,.72,[0,.505,0],[-Math.PI/2,0,0]);
-      }else{
-        add(new THREE.BoxGeometry(.26,.48,d*.74),carrierMat,[0,.27,0]);
-        addPlanePrint(.62,1.0,[0,.515,0],[-Math.PI/2,0,Math.PI/2]);
-      }
+      add(new THREE.BoxGeometry(.12,.32,d*.75),baseMat,[0,.14,0]);
+      if(config.size.cups===4)add(new THREE.BoxGeometry(w*.75,.32,.12),baseMat,[0,.14,0]);
+      const pw=w*.08,ph=d*(config.size.cups===4?.08:.5);
+      board(pw,ph,[0,.305,0],[-Math.PI/2,0,0]);addPlanePrint(pw,ph,[0,.321,0],[-Math.PI/2,0,0]);
     };
 
     const addHolderSleeve = () => {
-      const four=config.size.cups===4;
-      const w=four?4.7:4.2, h=four?3.5:3.0, depth=.55;
+      const s=config.size,unit=4.7/Math.max(s.w,s.h),w=s.w*unit,h=s.h*unit,d=s.d*unit;
       const shape=new THREE.Shape();
-      shape.moveTo(-w*.46,-h/2); shape.lineTo(w*.46,-h/2); shape.lineTo(w/2,h/2); shape.lineTo(-w/2,h/2); shape.closePath();
-      const hole=new THREE.Path();
-      hole.absellipse(0,h*.08,w*.14,h*.26,0,Math.PI*2,false,0);
-      shape.holes.push(hole);
-      const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:3,bevelSize:.035,bevelThickness:.035});
-      geo.center(); geo.computeVertexNormals();
-      add(geo,baseMat);
-      addPlanePrint(w*.28,h*.48,[-w*.28,-h*.04,depth/2+.055]);
-      addPlanePrint(w*.28,h*.48,[w*.28,-h*.04,depth/2+.055]);
+      shape.moveTo(-w*.46,-h/2);shape.lineTo(w*.46,-h/2);shape.lineTo(w/2,h/2);shape.lineTo(-w/2,h/2);shape.closePath();
+      const hole=new THREE.Path();hole.absellipse(0,h*.08,w*.14,h*.26,0,Math.PI*2,false,0);shape.holes.push(hole);
+      const geo=new THREE.ExtrudeGeometry(shape,{depth:.018,bevelEnabled:false});
+      add(geo,baseMat,[0,0,d/2]);add(geo.clone(),baseMat,[0,0,-d/2]);
+      board(w*.92,d,[0,-h/2,0],[-Math.PI/2,0,0]);
+      for(const sign of [-1,1]){addPlanePrint(w*.24,h*.36,[sign*w*.3,h*.02,d/2+.022]);
+        if(config.mode!=='front')addPlanePrint(w*.24,h*.36,[sign*w*.3,h*.02,-d/2-.004],[0,Math.PI,0]);}
     };
 
     const addCupSleeve = () => {
-      const size=config.size;
-      const h=2.25;
-      const topR=1.55;
-      const bottomR=topR*(Number(size.bottom||80)/Number(size.top||92));
-      const pts=makeCupProfile(h,topR,bottomR,'paper');
-      add(new THREE.LatheGeometry(pts,128),baseMat);
-      const print=add(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p.x*1.008,p.y)),128),printMat);
-      print.rotation.y=Math.PI; print.renderOrder=4;
+      const size=config.size,unit=3.1/size.top,h=size.height*unit;
+      const topR=size.top*unit/2,bottomR=size.bottom*unit/2,t=.018;
+      const pts=Array.from({length:65},(_,i)=>new THREE.Vector2(bottomR+(topR-bottomR)*i/64,-h/2+h*i/64));
+      const shell=[...pts,...pts.slice().reverse().map(p=>new THREE.Vector2(p.x-t,p.y)),pts[0]];
+      add(new THREE.LatheGeometry(shell,192),baseMat);
+      const print=add(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p.x+.002,p.y)),192),printMat);
+      print.rotation.y=Math.PI;print.renderOrder=4;
     };
 
     const addFoodSleeve = () => {
@@ -771,7 +734,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     };
 
     const addFlatSleeve = () => {
-      const w=2.25,h=5.0,d=.18;
+      const s=config.size,unit=5/s.h,w=s.w*unit,h=s.h*unit,d=s.d*unit;
       add(roundedPrismGeometry(THREE,w,h,d,.08,.025),baseMat);
       addPlanePrint(w*.78,h*.72,[0,0,d/2+.04]);
       add(new THREE.BoxGeometry(w*.92,.025,.02),seamMat,[0,-h*.43,d/2+.05]);
@@ -812,13 +775,10 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     camera.lookAt(0,0,0);
 
     const groundY=-sizeVec.y/2-.025;
-    const floorGrid=dispose(new THREE.CanvasTexture(makeBackdrop('grid')));
-    floorGrid.colorSpace=THREE.SRGBColorSpace;
-    floorGrid.wrapS=floorGrid.wrapT=THREE.RepeatWrapping;
-    floorGrid.repeat.set(20,20);
-    floorGrid.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-    const groundMat=dispose(new THREE.MeshStandardMaterial({color:config.background==='slate'?0x303b49:0xdadce0,roughness:1,metalness:0,envMapIntensity:.3}));
-    if(config.background==='grid')groundMat.map=floorGrid;
+    // Shadow-only receiver: the old opaque floor created a hard horizon and
+    // changed the colour seen through the clear cup. The backdrop now stays
+    // continuous from every viewing angle, with only contact/shadows layered on.
+    const groundMat=dispose(new THREE.ShadowMaterial({color:0x292722,opacity:.16,depthWrite:false}));
     ground=add(new THREE.PlaneGeometry(200,200),groundMat,[0,groundY,0],[-Math.PI/2,0,0],null,scene);
     ground.receiveShadow=true;
     ground.castShadow=false;
@@ -924,8 +884,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     const setQuality=mode=>{qualityMode=mode;resize();};
     const setBackground=kind=>{
       backdrop.image=makeBackdrop(kind);backdrop.needsUpdate=true;
-      groundMat.color.setHex(kind==='slate'?0x303b49:0xdadce0);
-      groundMat.map=kind==='grid'?floorGrid:null;groundMat.needsUpdate=true;
+      groundMat.opacity=kind==='slate'?.28:.16;
       requestRender();
     };
     const exportPNG=()=>{

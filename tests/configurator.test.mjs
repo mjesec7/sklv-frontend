@@ -102,3 +102,97 @@ test('rear ink participates in the refraction capture while the cup stays transm
   assert.ok(ink.alphaTest>0&&ink.alphaToCoverage&&ink.depthWrite);
   [texture,ink,plastic,geometry,lists].forEach(item=>item.dispose());
 });
+
+import { cupDiameters, normalizeThickness, thicknessLimits, resolveCupSize, cupWallProfile, cupRadiusAt, estimatedCupVolume } from '../src/configurator/cup-dimensions.js';
+import { compatibleLids } from '../src/configurator/catalog.js';
+import { cupDevelopment, manufacturingSheet, carrierLayout, transformedPoints, panelSafeArea } from '../src/configurator/manufacturing.js';
+
+test('every cup supports finite bounded dimensions and only diameter-matched lids',()=>{
+  for(const pkg of PACKAGES.filter(p=>p.model==='cup'))for(const preset of pkg.sizes)for(const material of pkg.materials){
+    const limits=thicknessLimits(material),diameters=cupDiameters(pkg,preset);
+    assert.ok(diameters.includes(preset.top),`${pkg.id}/${preset.id} must retain its nominal rim`);
+    assert.equal(normalizeThickness(material,-100),limits.min);
+    assert.equal(normalizeThickness(material,100),limits.max);
+    assert.equal(normalizeThickness(material,NaN),limits.default);
+    for(const diameter of diameters){
+      const size=resolveCupSize(pkg,preset,diameter,material,limits.max);
+      assert.equal(size.top,diameter);assert.equal(size.height,preset.height);
+      assert.ok(size.estimatedVolumeMl>0&&Number.isFinite(size.estimatedVolumeMl));
+      for(const lid of compatibleLids(pkg,size))assert.equal(lid.rim,diameter);
+      const profile=cupWallProfile(size,pkg.profile,size.wallThicknessMm);
+      assert.ok(profile.closed.flat().every(Number.isFinite));
+      assert.ok(profile.outer.every(([r,y])=>r>0&&y>=0));
+      assert.ok(profile.inner.every(([r,y])=>r>=0&&y>=0&&y<=size.height));
+      const geo=new THREE.LatheGeometry(profile.closed.map(p=>new THREE.Vector2(...p)),64);
+      geo.computeBoundingBox();assert.ok(geo.boundingBox.max.y<=size.height+1e-4);geo.dispose();
+    }
+  }
+  const pkg=PACKAGES.find(p=>p.id==='pp-cold-cup');
+  assert.deepEqual(compatibleLids(pkg,{top:91}),[]);
+});
+
+test('cup capacity responds to width and physical wall thickness; U base matches its declared footprint',()=>{
+  const pkg=PACKAGES.find(p=>p.profile==='u'),preset=pkg.sizes[1],material=pkg.materials[0];
+  const narrow=resolveCupSize(pkg,preset,90,material,.3),wide=resolveCupSize(pkg,preset,98,material,.3);
+  assert.ok(wide.estimatedVolumeMl>narrow.estimatedVolumeMl);
+  assert.equal(cupRadiusAt(wide,'u',0),wide.bottom/2);
+  assert.ok(cupRadiusAt(wide,'u',.2)>wide.bottom/2);
+  assert.ok(estimatedCupVolume(wide,'u',.2)>estimatedCupVolume(wide,'u',.6));
+  const a=cupWallProfile(wide,'u',.2),b=cupWallProfile(wide,'u',.6);
+  assert.ok(b.inner[100][0]<a.inner[100][0]);
+});
+
+test('developed paper walls conserve both circular edges and generator length',()=>{
+  for(const pkg of PACKAGES.filter(p=>p.flat==='cup-blank'))for(const preset of pkg.sizes){
+    const s=resolveCupSize(pkg,preset,null,pkg.materials[0]),d=cupDevelopment(s,pkg.model==='cup-sleeve'?'sleeve':pkg.profile);
+    assert.ok(Math.abs(d.outer*d.theta-2*Math.PI*d.R)<1e-8);
+    assert.ok(Math.abs(d.inner*d.theta-2*Math.PI*d.r)<1e-8);
+    assert.ok(Math.abs(d.outer-d.inner-d.slant)<1e-8);
+  }
+  assert.equal(cupDevelopment({top:98,bottom:65,height:110},'u').developable,false);
+});
+
+test('all package sizes produce bounded millimetre layouts with contained artwork zones',()=>{
+  for(const pkg of PACKAGES)for(const size of pkg.sizes){
+    const sheet=manufacturingSheet({pkg,size});
+    if(!sheet){assert.ok(['cup-blank','frustum-print','label'].includes(pkg.flat));continue;}
+    const [x0,y0,x1,y1]=sheet.bounds;
+    assert.ok(sheet.bounds.every(Number.isFinite)&&x1>x0&&y1>y0,pkg.id);
+    const scale=Math.min(510/(x1-x0),280/(y1-y0));
+    assert.ok(scale>0);
+    for(const p of sheet.panels){
+      assert.ok(p.w>0&&p.h>0);
+      for(const [x,y] of transformedPoints(p))assert.ok(x>=x0-1e-8&&x<=x1+1e-8&&y>=y0-1e-8&&y<=y1+1e-8);
+      if(p.coverage)for(const [x,y,w,h] of p.printAreas||[panelSafeArea(p)])assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=p.w+1e-8&&y+h<=p.h+1e-8,`${pkg.id}/${p.id}`);
+    }
+  }
+});
+
+test('tapered walls preserve 3D edge lengths when developed around their base',()=>{
+  for(const pkg of PACKAGES.filter(p=>p.model==='tapered-box'))for(const size of pkg.sizes){
+    const sheet=manufacturingSheet({pkg,size});
+    const expectedCorner=Math.hypot(size.h,(size.topW-size.bottomW)/2,(size.topD-size.bottomD)/2);
+    for(const id of ['front','back','left','right']){
+      const p=sheet.panels.find(p=>p.id===id),[a,b,c,d]=p.points;
+      assert.ok(Math.abs(Math.hypot(c[0]-b[0],c[1]-b[1])-expectedCorner)<1e-8);
+      assert.ok(Math.abs(Math.hypot(d[0]-a[0],d[1]-a[1])-expectedCorner)<1e-8);
+    }
+    assert.equal(sheet.folds.length,4);
+  }
+});
+
+test('carrier spacing, sleeve sizes, pouch gusset and rectangular pizza depth are not hard-coded',()=>{
+  for(const pkg of PACKAGES.filter(p=>p.model==='carrier'))for(const size of pkg.sizes){
+    const layout=carrierLayout(size);assert.equal(layout.centers.length,size.cups);
+    for(const [x,y] of layout.centers)assert.ok(x-size.cupRim/2>=0&&x+size.cupRim/2<=size.w&&y-size.cupRim/2>=0&&y+size.cupRim/2<=size.d);
+  }
+  const pizza=PACKAGES.find(p=>p.model==='pizza-box');
+  const sheet=manufacturingSheet({pkg:pizza,size:{w:300,d:220,h:45}});
+  assert.equal(sheet.panels.find(p=>p.id==='top').h,220);
+  for(const pkg of PACKAGES.filter(p=>p.model==='pouch'))for(const size of pkg.sizes){
+    const sheet=manufacturingSheet({pkg,size});assert.equal(sheet.panels.find(p=>p.id==='gusset').h,size.gusset*2);
+  }
+  for(const pkg of PACKAGES.filter(p=>['sleeve','flat-sleeve'].includes(p.model)))for(const size of pkg.sizes){
+    const p=manufacturingSheet({pkg,size}).panels.find(p=>p.id==='front');assert.equal(p.w,size.w);assert.equal(p.h,size.h);
+  }
+});

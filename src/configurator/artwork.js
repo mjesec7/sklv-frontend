@@ -1,3 +1,4 @@
+import { cupRimRadius } from './cup-dimensions.js';
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // Same normalized placement and aspect-preserving fit in SVG and texture canvas.
 export function artworkLayout(config, area, ratio=2.8) {
@@ -25,8 +26,9 @@ export function artworkLayout(config, area, ratio=2.8) {
 }
 export function printAspect(config,panel=false) {
   const s=config.size;
-  if(!panel) return Math.PI*Number(s.top||90)/Number(s.height||100);
+  if(!panel) return Math.PI*(Number(s.top||90)-(config.pkg.model==='cup-sleeve'?0:2*cupRimRadius(s)))/Number(s.height||100);
   if(config.pkg.model==='bottle') return Math.PI*Number(s.body||s.diameter||s.d||65)/(Number(s.height||205)*.46);
   if(['pizza-box','clamshell'].includes(config.pkg.model)) return Number(s.w)/Number(s.d);
   return Number(s.w||180)/Number(s.h||100);
 }
+

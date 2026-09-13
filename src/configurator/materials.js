@@ -25,7 +25,9 @@ export function materialPreset(config) {
       opacity:1,
       transparent:false,
       transmission:pp?ppTransmission:petTransmission,
-      thickness:pp?.021:.0104,
+      thickness: config.size?.wallThicknessMm != null
+        ? config.size.wallThicknessMm * 2.92 / config.size.top
+        : pp?.021:.0104,
       ior:pp?1.49:1.575,
       roughness:Math.max(substrateFloor,layer.roughness*(finish==='gloss'?(pp?.62:.34):1)),
       // Bare PET already has a dielectric reflection. A second almost mirror-like

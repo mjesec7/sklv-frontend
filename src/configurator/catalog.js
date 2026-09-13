@@ -67,12 +67,15 @@ export const PACKAGES = [
     id: 'pet-u-cup', group: 'cups', model: 'cup', profile: 'u', flat: 'frustum-print',
     names: { en: 'PET U-shape cup', ru: 'PET U-образный стакан', uz: 'PET U-shaklli stakan' },
     materials: [MAT.petClear, MAT.rpet], defaultMaterial: 'pet-clear',
+    rimDiameters: [90, 98],
     sizes: [
-      { id: '12oz-98', label: '360 ml / 12 oz · Ø98', volume: 360, top: 98, bottom: 61, height: 100 },
-      { id: '16oz-98', label: '500 ml / 16 oz · Ø98', volume: 500, top: 98, bottom: 64, height: 122 },
-      { id: '20oz-98', label: '600 ml / 20 oz · Ø98', volume: 600, top: 98, bottom: 66, height: 143 }
+      { id: '12oz-98', label: '360 ml / 12 oz · Ø98', volume: 360, top: 98, bottom: 50, height: 79 },
+      { id: '16oz-98', label: '500 ml / 16 oz · Ø98', volume: 500, top: 98, bottom: 65, height: 110 },
+      { id: '20oz-98', label: '600 ml / 20 oz · Ø98', volume: 600, top: 98, bottom: 66, height: 132 }
     ],
     lids: [
+      lid('90-flat', '90 mm flat PET', 90, 'flat'),
+      lid('90-dome', '90 mm dome PET', 90, 'dome'),
       lid('98-flat', '98 mm flat PET', 98, 'flat'),
       lid('98-dome', '98 mm dome PET', 98, 'dome'),
       lid('98-sipper', '98 mm sipper PET', 98, 'sipper')
@@ -453,7 +456,7 @@ export function getFinish(id) {
 export function compatibleLids(pkg, size) {
   if (!pkg?.lids?.length) return [];
   const rim = size?.top || size?.neck || size?.cupRim;
-  if (!rim) return pkg.lids;
+  if (!rim) return [];
   const exact = pkg.lids.filter(item => Number(item.rim) === Number(rim));
-  return exact.length ? exact : pkg.lids;
+  return exact;
 }
