@@ -921,9 +921,27 @@ export default function Configurator() {
             </div>
 
             <div className="cfg-workspace">
+              <div className="cfg-preview-switcher">
+                <label className="cfg-quick-package" htmlFor="cfg-preview-package">
+                  <span>{text.packageType}</span>
+                  <select id="cfg-preview-package" value={packageId} onChange={event => {
+                    const next = getPackage(event.target.value);
+                    setGroupId(next.group);
+                    setPackageId(next.id);
+                  }}>
+                    {PACKAGE_GROUPS.map(group => (
+                      <optgroup key={group.id} label={localLabel(group, lang)}>
+                        {PACKAGES.filter(item => item.group === group.id).map(item => (
+                          <option key={item.id} value={item.id}>{localLabel(item, lang)}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
               <div className="cfg-view-tabs">
                 <button type="button" className={view === '3d' ? 'active' : ''} onClick={() => setView('3d')}>{text.view3d}</button>
                 <button type="button" className={view === 'flat' ? 'active' : ''} onClick={() => setView('flat')}>{text.flatView}</button>
+              </div>
               </div>
 
               <div className="cfg-preview-card">
