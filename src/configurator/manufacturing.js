@@ -33,6 +33,10 @@ export function carrierLayout(size) {
   const centers=cups===4?[[w/4,d/4],[w*3/4,d/4],[w/4,d*3/4],[w*3/4,d*3/4]]:[[w/4,d/2],[w*3/4,d/2]];
   return {w,d,centers,rim:cupRim};
 }
+export function holderLayout(size) {
+  const {w,d,h,cups}=size,four=cups===4;
+  return {wallHeight:h*.38,centers:four?[[-w*.25,-d*.26],[w*.25,-d*.26],[-w*.25,d*.26],[w*.25,d*.26]]:[[-w*.25,0],[w*.25,0]],radius:Math.min(w*.19,d*(four?.205:.36))};
+}
 export function manufacturingSheet(config) {
   const {pkg,size:s}=config, W=Number(s.w),D=Number(s.d),H=Number(s.h);
   const panels=[],folds=[],measures=[],notes=[];
@@ -114,10 +118,14 @@ export function manufacturingSheet(config) {
       measure('depth',D);notes.push('seams');break;
     }
     case 'holder-sleeve': {
-      const opts={points:[[W*.04,H],[W*.96,H],[W,0],[0,0]],hole:{cx:W/2,cy:H*.42,rx:W*.14,ry:H*.26}};
-      const areas=[[W*.08,H*.30,W*.24,H*.36],[W*.68,H*.30,W*.24,H*.36]];
-      add('front',0,0,W,H,{...opts,coverage:'front',printAreas:areas});add('back',W+20,0,W,H,{...opts,coverage:'wrap',printAreas:areas});add('base',0,H+20,W*.92,D);
-      measure('handleOpening',`${mm(W*.28)} × ${mm(H*.52)}`);notes.push('holder');break;
+      const layout=holderLayout(s),height=layout.wallHeight;
+      const rows=strip([D,W,D,W],height);
+      Object.assign(rows[1],printable('front',.82,.7));Object.assign(rows[3],printable('wrap',.82,.7));
+      add('base',D,height+20,W,D);
+      add('deck',D+W+20,height+20,W,D,{circles:layout.centers.map(([x,z])=>({cx:x+W/2,cy:z+D/2,r:layout.radius})),cutCircles:true});
+      const hw=W*.8,hh=H-height;
+      add('handle',2*(W+D)+20,0,hw,hh,{points:[[0,hh],[hw,hh],[W*.67,H*.07],[W*.6,0],[W*.2,0],[W*.13,H*.07]],hole:{cx:hw/2,cy:H*.13,rx:W*.17,ry:H*.043}});
+      measure('wallHeight',mm(height));measure('handleOpening',`${mm(W*.34)} × ${mm(H*.086)}`);notes.push('holder');break;
     }
     case 'carrier': {
       const layout=carrierLayout(s);

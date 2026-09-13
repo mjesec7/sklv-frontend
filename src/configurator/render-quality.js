@@ -18,3 +18,9 @@ export function renderQuality(mode = 'studio', width = 800, height = 700, device
 export function fittedDistance(size, aspect, fov = 31) {
   return Math.max(size.y, size.x / Math.max(.1, aspect)) / (2 * Math.tan(fov * Math.PI / 360)) * 1.22 + size.z * .5;
 }
+
+// Conservative projected bounds when a flat product is viewed from above.
+export function presentationBounds(size,elevation) {
+  const c=Math.abs(Math.cos(elevation)),s=Math.abs(Math.sin(elevation));
+  return {x:size.x,y:size.y*c+size.z*s,z:size.z*c+size.y*s};
+}

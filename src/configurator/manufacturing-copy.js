@@ -1,6 +1,6 @@
 export const MANUFACTURING_COPY = {
   en: {
-    title:'Dimensioned construction study', outline:'Nominal edge', fold:'Fold / crease', safe:'Artwork guide',
+    wallHeight:'Basket wall height',deck:'Retention deck',handle:'Handle',title:'Dimensioned construction study', outline:'Nominal edge', fold:'Fold / crease', safe:'Artwork guide',
     note:'Nominal surfaces in mm. Not a production cutting file. Glue tabs, bleed, seams, material compensation and tooling tolerances require the supplier drawing.',
     closures:'Closure and locking details are unconfirmed; shown panels define the nominal body and lid.',
     hinge:'Upper and lower tray components shown separately. Hinge, corner webs and latch require the supplier die.',
@@ -19,7 +19,7 @@ export const MANUFACTURING_COPY = {
     dimensions:'Dimensions · mm', circumference:'Body circumference', slantLabel:'Wall slant', height:'Height'
   },
   ru: {
-    title:'Размерная схема конструкции',outline:'Номинальный контур',fold:'Сгиб / биговка',safe:'Зона изображения',
+    wallHeight:'Высота стенки корзины',deck:'Фиксирующая вставка',handle:'Ручка',title:'Размерная схема конструкции',outline:'Номинальный контур',fold:'Сгиб / биговка',safe:'Зона изображения',
     note:'Номинальные поверхности в мм. Не файл для вырубки. Клеевые клапаны, вылеты, швы, компенсация материала и допуски требуют чертежа поставщика.',
     closures:'Замки и клапаны не подтверждены; показаны номинальные панели корпуса и крышки.',
     hinge:'Верхняя и нижняя части показаны отдельно. Шарнир, угловые клапаны и замок требуют штампа поставщика.',
@@ -34,7 +34,7 @@ export const MANUFACTURING_COPY = {
     nominal:'Габариты Ш × Г × В',base:'Дно',top:'Верх',slant:'Наклонная высота фасада / бока',halfHeight:'Высота каждой половины',bodyPerimeter:'Периметр корпуса',gusset:'Боковая складка',foldedGusset:'Сложенная складка G',openGusset:'Развёрнутая складка 2G',depth:'Глубина',handleOpening:'Примерное отверстие ручки',rimEnvelope:'Габарит горловины',front:'Перед',back:'Зад',left:'Лево',right:'Право',closure:'Крышка',plan:'Вид сверху',dimensions:'Размеры · мм',circumference:'Окружность корпуса',slantLabel:'Наклонная высота',height:'Высота'
   },
   uz: {
-    title:'O‘lchamli konstruksiya sxemasi',outline:'Nominal kontur',fold:'Buklash chizig‘i',safe:'Tasvir zonasi',
+    wallHeight:'Savat devori balandligi',deck:'Mahkamlash paneli',handle:'Tutqich',title:'O‘lchamli konstruksiya sxemasi',outline:'Nominal kontur',fold:'Buklash chizig‘i',safe:'Tasvir zonasi',
     note:'Nominal yuzalar mm da. Ishlab chiqarish uchun kesish fayli emas. Yelim klapanlari, bosma chiqimlari, choklar, material kompensatsiyasi va toleranslar uchun yetkazib beruvchi chizmasi kerak.',
     closures:'Qulflar va klapanlar tasdiqlanmagan; nominal korpus va qopqoq panellari ko‘rsatilgan.',
     hinge:'Yuqori va pastki qismlar alohida. Sharnir, burchaklar va qulf uchun yetkazib beruvchi shtampi kerak.',

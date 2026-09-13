@@ -409,7 +409,7 @@ export const PACKAGES = [
     materials: [MAT.corrugated, MAT.whitePaper], defaultMaterial: 'corrugated',
     sizes: [
       { id: '2', label: '2 cups', cups: 2, w: 210, d: 95, h: 160 },
-      { id: '4', label: '4 cups', cups: 4, w: 250, d: 120, h: 180 }
+      { id: '4', label: '4 cups · 250 × 200 × 180 mm', cups: 4, w: 250, d: 200, h: 180 }
     ],
     lids: [],
     print: { topSafe: 0.08, bottomSafe: 0.08, sideSafe: 0.06, processes: [proc.flexo, proc.offset] }

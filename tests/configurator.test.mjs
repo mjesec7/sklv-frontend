@@ -196,3 +196,88 @@ test('carrier spacing, sleeve sizes, pouch gusset and rectangular pizza depth ar
     const p=manufacturingSheet({pkg,size}).panels.find(p=>p.id==='front');assert.equal(p.w,size.w);assert.equal(p.h,size.h);
   }
 });
+
+import { buildPackageModel, surfaceGeometry, bagFace, bagSide, pouchFace } from '../src/configurator/package-models.js';
+import { holderLayout } from '../src/configurator/manufacturing.js';
+import { presentationBounds } from '../src/configurator/render-quality.js';
+
+const buildStudy=(pkg,size)=>{
+  const material=pkg.materials.find(m=>m.id===pkg.defaultMaterial)||pkg.materials[0];
+  const base=new THREE.MeshPhysicalMaterial({...materialPreset({material,finish:{id:'satin'}}),color:material.color,side:THREE.DoubleSide});
+  const owned=[base],surfaces=[];
+  const root=buildPackageModel({THREE,config:{pkg,size,material,mode:'full'},baseMaterial:base,inkMaterial:base,track:x=>{owned.push(x);return x;},printSurface:spec=>surfaces.push(spec)});
+  root.updateMatrixWorld(true);
+  return {root,surfaces,destroy:()=>owned.forEach(x=>x.dispose?.())};
+};
+
+test('every box, bag, pouch and accessory builds finite 3D geometry at every catalogue size',()=>{
+  for(const pkg of PACKAGES.filter(p=>!['cup','bowl','bottle'].includes(p.model)))for(const size of pkg.sizes){
+    const {root,surfaces,destroy}=buildStudy(pkg,size);assert.ok(root,pkg.id);
+    let vertices=0;
+    root.traverse(mesh=>{
+      if(!mesh.isMesh)return;
+      const p=mesh.geometry.attributes.position,n=mesh.geometry.attributes.normal;vertices+=p.count;
+      assert.ok(p.array.every(Number.isFinite),`${pkg.id}: positions`);
+      assert.ok(n.array.every(Number.isFinite),`${pkg.id}: normals`);
+    });
+    assert.ok(vertices>0&&vertices<180000,`${pkg.id}: ${vertices} vertices`);
+    const bounds=new THREE.Box3().setFromObject(root),dims=bounds.getSize(new THREE.Vector3());
+    assert.ok(dims.x>0&&dims.y>0&&dims.z>0);
+    for(const spec of surfaces){
+      assert.ok(spec.width>0&&spec.height>0);
+      const ink=surfaceGeometry(THREE,spec.surface,12,16,.001);
+      assert.ok(ink.attributes.position.array.every(Number.isFinite));ink.dispose();
+    }
+    destroy();
+  }
+});
+
+test('bags have an open mouth and inward gussets; pouch seals do not intersect',()=>{
+  const pkg=PACKAGES.find(p=>p.id==='twisted-handle-bag'),s=pkg.sizes[0];
+  const study=buildStudy(pkg,s),unit=study.root.userData.unit;
+  const ray=new THREE.Raycaster(new THREE.Vector3(0,s.h*unit,0),new THREE.Vector3(0,-1,0));
+  const hit=ray.intersectObject(study.root,true)[0];
+  assert.ok(hit&&hit.point.y<0,'centre ray through mouth must reach the bottom');study.destroy();
+  assert.ok(bagSide(3,4,1)(.5,0)[0]<bagSide(3,4,1)(0,0)[0]);
+  assert.ok(bagFace(3,4,1)(.5,.5)[2]>.5,'paper face has subtle bow');
+  const face=pouchFace(3,4,1);
+  assert.ok(face(.5,.5)[2]>face(.5,.03)[2]*20,'body expands below a thin seal');
+  for(let u=0;u<=1;u+=.025)for(let v=0;v<=1;v+=.01)assert.ok(face(u,v)[2]>0,'front and rear film must not cross');
+});
+
+test('surface artwork offsets outward while keeping substrate UV coordinates',()=>{
+  for(const sign of [-1,1]){
+    const fn=pouchFace(3,4,1,sign),base=surfaceGeometry(THREE,fn,20,24),ink=surfaceGeometry(THREE,fn,20,24,.001);
+    assert.deepEqual(ink.attributes.uv.array,base.attributes.uv.array);
+    const p=base.attributes.position,q=ink.attributes.position,n=base.attributes.normal;
+    for(let i=0;i<p.count;i++){
+      const distance=(q.getX(i)-p.getX(i))*n.getX(i)+(q.getY(i)-p.getY(i))*n.getY(i)+(q.getZ(i)-p.getZ(i))*n.getZ(i);
+      assert.ok(Math.abs(distance-.001)<1e-6);
+    }
+    base.dispose();ink.dispose();
+  }
+});
+
+test('moulded carriers have actual recesses and corrugated holders have cup openings',()=>{
+  for(const pkg of PACKAGES.filter(p=>p.model==='carrier')){
+    const study=buildStudy(pkg,pkg.sizes[0]);
+    const top=study.root.children.find(x=>x.isMesh),p=top.geometry.attributes.position;
+    let min=Infinity,max=-Infinity;for(let i=0;i<p.count;i++){min=Math.min(min,p.getY(i));max=Math.max(max,p.getY(i));}
+    assert.ok(max-min>study.root.userData.cavityDepth*.9);study.destroy();
+  }
+  const pkg=PACKAGES.find(p=>p.model==='holder-sleeve');
+  for(const size of pkg.sizes){
+    const study=buildStudy(pkg,size);assert.equal(study.root.userData.retentionOpenings,size.cups);
+    const layout=holderLayout(size);assert.equal(layout.centers.length,size.cups);
+    for(let i=0;i<layout.centers.length;i++)for(let j=i+1;j<layout.centers.length;j++)assert.ok(Math.hypot(layout.centers[i][0]-layout.centers[j][0],layout.centers[i][1]-layout.centers[j][1])>=98,'nominal cup rim envelopes must not collide');
+    study.destroy();
+  }
+});
+
+test('elevated carrier and box views fit portrait and landscape screens',()=>{
+  for(const size of [{x:4.5,y:.7,z:4.5},{x:4.5,y:3,z:2}])for(const elevation of [.16,.28,.42,.58])for(const aspect of [.45,1,2.5]){
+    const box=presentationBounds(size,elevation),distance=fittedDistance(box,aspect);
+    const visible=(distance-box.z/2)*Math.tan(31*Math.PI/360);
+    assert.ok(visible>box.y/2&&visible*aspect>box.x/2);
+  }
+});

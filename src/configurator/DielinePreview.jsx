@@ -156,7 +156,7 @@ function ConstructionSheet({config,sheet,copy}) {
           <defs><clipPath id={id}><rect x={area[0]} y={area[1]} width={area[2]} height={area[3]}/></clipPath></defs>
           <path d={path(p)} fill={config.baseColor} stroke={CUT} strokeWidth={1.2/scale}/>
           {p.hole&&<ellipse {...{cx:p.hole.cx,cy:p.hole.cy,rx:p.hole.rx,ry:p.hole.ry}} fill="#f6f3ee" stroke={CUT} strokeWidth={1.2/scale}/>}
-          {p.circles?.map((c,i)=><circle key={i} {...c} fill="none" stroke={FOLD} strokeDasharray={`${4/scale} ${4/scale}`} strokeWidth={1/scale}/>)}
+          {p.circles?.map((c,i)=><circle key={i} {...c} fill={p.cutCircles?'#f6f3ee':'none'} stroke={p.cutCircles?CUT:FOLD} strokeDasharray={p.cutCircles?undefined:`${4/scale} ${4/scale}`} strokeWidth={1/scale}/>)}
           {show&&(p.printAreas||[area]).map((zone,i)=><React.Fragment key={i}>
             <defs><clipPath id={`${id}-${i}`}><rect x={zone[0]} y={zone[1]} width={zone[2]} height={zone[3]}/></clipPath></defs>
             <rect x={zone[0]} y={zone[1]} width={zone[2]} height={zone[3]} fill="none" stroke={SAFE} strokeWidth={.8/scale} strokeDasharray={`${3/scale} ${4/scale}`}/>

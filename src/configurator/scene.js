@@ -1,7 +1,7 @@
 import { artworkLayout, printAspect } from './artwork.js';
 import { materialPreset, createInkMaterial } from './materials.js';
-import { renderQuality, fittedDistance } from './render-quality.js';
-import { carrierLayout } from './manufacturing.js';
+import { renderQuality, fittedDistance, presentationBounds } from './render-quality.js';
+import { buildPackageModel, surfaceGeometry } from './package-models.js';
 import { cupRadiusAt, cupWallProfile, cupRimRadius, normalizeThickness } from './cup-dimensions.js';
 let threeModulePromise;
 const artworkImageCache = new Map();
@@ -35,8 +35,8 @@ function makeNoiseCanvas(size = 512, ribbed = false) {
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       const idx = (y * size + x) * 4;
-      const broad = Math.sin(x * 0.055) * 5 + Math.sin(y * 0.039) * 4 + Math.sin((x + y) * 0.021) * 3;
-      const fibres = Math.sin(x * 0.17 + Math.sin(y * 0.035) * 2.2) * 2.5;
+      const broad = Math.sin(x * 0.055) * 1.1 + Math.sin(y * 0.039) * .8;
+      const fibres = Math.sin(x * 0.17 + Math.sin(y * 0.035) * 2.2) * 1.2;
       const ribs = ribbed ? (Math.sin((x / size) * Math.PI * 42) * 22 + Math.sin((x / size) * Math.PI * 84) * 4) : 0;
       const grain = (hash(x, y) - 0.5) * (ribbed ? 13 : 16);
       const v = Math.max(0, Math.min(255, 152 + broad + fibres + ribs + grain));
@@ -171,38 +171,6 @@ export async function makeArtworkCanvas(config, panel = false, target = null) {
   const canvas = target || document.createElement('canvas');
   const image = await loadArtworkImage(config.logoSrc);
   return drawArtworkCanvas(canvas, config, panel, image);
-}
-
-function roundedRectShape(THREE, width, height, radius) {
-  const w = width / 2;
-  const h = height / 2;
-  const r = Math.min(radius, w, h);
-  const shape = new THREE.Shape();
-  shape.moveTo(-w + r, -h);
-  shape.lineTo(w - r, -h);
-  shape.quadraticCurveTo(w, -h, w, -h + r);
-  shape.lineTo(w, h - r);
-  shape.quadraticCurveTo(w, h, w - r, h);
-  shape.lineTo(-w + r, h);
-  shape.quadraticCurveTo(-w, h, -w, h - r);
-  shape.lineTo(-w, -h + r);
-  shape.quadraticCurveTo(-w, -h, -w + r, -h);
-  return shape;
-}
-
-function roundedPrismGeometry(THREE, width, height, depth, radius = 0.12, bevel = 0.035) {
-  const shape = roundedRectShape(THREE, width, height, radius);
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    steps: 1,
-    bevelEnabled: true,
-    bevelSegments: 3,
-    bevelSize: bevel,
-    bevelThickness: bevel
-  });
-  geometry.center();
-  geometry.computeVertexNormals();
-  return geometry;
 }
 
 function lidColor(value) {
@@ -370,13 +338,12 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     panelPrintMat.map = panelArtTex;
     panelPrintMat.needsUpdate = true;
 
-    const seamMat = dispose(new THREE.MeshStandardMaterial({ color: 0x8a7768, roughness: 0.9 }));
-    const innerDark = dispose(new THREE.MeshStandardMaterial({ color: 0x4b443f, roughness: 0.86 }));
     const guideMat = dispose(new THREE.MeshBasicMaterial({ color: 0x8b1e32, transparent: true, opacity: 0.68 }));
     const guideLineMat = dispose(new THREE.LineBasicMaterial({ color: 0x8b1e32, transparent: true, opacity: 0.82 }));
 
     const root = new THREE.Group();
-    root.rotation.set(-0.08, -0.42, 0);
+    const vessel=['cup','bowl','bottle','cup-sleeve'].includes(config.pkg.model);
+    root.rotation.set(vessel?-.08:0, -.42, 0);
     scene.add(root);
 
     const add = (geometry, material = baseMat, position, rotation, scale, parent = root) => {
@@ -389,37 +356,6 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       mesh.receiveShadow = !material.transmission;
       parent.add(mesh);
       return mesh;
-    };
-
-    const addPlanePrint = (w, h, position, rotation, parent = root) => {
-      const canvas=document.createElement('canvas');
-      const topFace=rotation&&Math.abs(rotation[0])>1;
-      let sideSafe=.06,topSafe=.09;
-      if(config.pkg.model==='pizza-box'){sideSafe=.08;topSafe=topFace?.08:.15;}
-      if(config.pkg.model==='clamshell'){sideSafe=topSafe=1/14;}
-      const fullW=w/(1-sideSafe*2),fullH=h/(1-topSafe*2);
-      const surface={aspect:fullW/fullH,print:{sideSafe,topSafe,bottomSafe:topSafe}};
-      drawArtworkCanvas(canvas,config,surface,artworkImage);
-      const texture=dispose(new THREE.CanvasTexture(canvas));texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=artTex.anisotropy;
-      const material=dispose(printMat.clone());material.map=texture;
-      panelLayers.push({canvas,texture,aspect:surface});
-      const mesh = add(new THREE.PlaneGeometry(fullW, fullH, 1, 1), material, position, rotation, null, parent);
-      mesh.renderOrder = 5;
-      return mesh;
-    };
-
-    const addGuideRect = (w, h, position, rotation, parent = root) => {
-      if (!config.showGuides) return;
-      const points = [
-        new THREE.Vector3(-w/2,-h/2,0), new THREE.Vector3(w/2,-h/2,0),
-        new THREE.Vector3(w/2,h/2,0), new THREE.Vector3(-w/2,h/2,0),
-        new THREE.Vector3(-w/2,-h/2,0)
-      ];
-      const geometry = dispose(new THREE.BufferGeometry().setFromPoints(points));
-      const line = new THREE.Line(geometry, guideLineMat);
-      if (position) line.position.set(...position);
-      if (rotation) line.rotation.set(...rotation);
-      parent.add(line);
     };
 
     // Hollow profiles, physical proportions and independent outer printable skin.
@@ -534,228 +470,34 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       for(let i=0;i<48;i++){const a=i/48*Math.PI*2;add(new THREE.BoxGeometry(.012,.23,.012),capMat,[Math.sin(a)*neckR*1.12,h/2+.085,Math.cos(a)*neckR*1.12],[0,a,0]);}
     };
 
-    // Thin sheet panels with square folds. No solid volume or oversized bevels.
-    const board = (w,h,position,rotation,parent=root) => {
-      const t=materialType==='corrugated'?.024:.012;
-      const radius=Math.min(.012,Math.max(.004,t*.42));
-      const bevel=Math.min(.006,Math.max(.002,t*.22));
-      return add(roundedPrismGeometry(THREE,w,h,t,radius,bevel),baseMat,position,rotation,null,parent);
-    };
-    const panelQuad = (corners,material=baseMat) => {
-      const geo=new THREE.BufferGeometry();
-      geo.setAttribute('position',new THREE.Float32BufferAttribute(corners.flat(),3));
-      geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
-      geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();return add(geo,material);
-    };
-    const tray = (w,d,bw,bd,h,cy=0,cover=false) => {
-      if(!cover)board(bw,bd,[0,cy-h/2,0],[-Math.PI/2,0,0]);
-      const front=[[-bw/2,cy-h/2,bd/2],[bw/2,cy-h/2,bd/2],[w/2,cy+h/2,d/2],[-w/2,cy+h/2,d/2]];
-      const back=front.map(([x,y,z])=>[-x,y,-z]);
-      const right=[[bw/2,cy-h/2,bd/2],[bw/2,cy-h/2,-bd/2],[w/2,cy+h/2,-d/2],[w/2,cy+h/2,d/2]];
-      const left=right.map(([x,y,z])=>[-x,y,-z]);
-      for(const face of [front,back,right,left]) {
-        panelQuad(face);
-        panelQuad(face.map(([x,y,z])=>[x*.996,y,z*.996]));
-        const edge=face.slice(2).map(([x,y,z])=>new THREE.Vector3(x,y,z));
-        add(new THREE.TubeGeometry(new THREE.LineCurve3(...edge),1,.006,4,false),baseMat);
-      }
-      if(cover)board(w,d,[0,cy+h/2+.014,0],[-Math.PI/2,0,0]);
-      return front;
-    };
-    const addTaperedBox = () => {
-      const s=config.size,unit=4.5/Math.max(s.topW||s.w,s.topD||s.d);
-      const w=(s.topW||s.w)*unit,d=(s.topD||s.d)*unit,bw=(s.bottomW||s.w*.8)*unit,bd=(s.bottomD||s.d*.8)*unit,h=s.h*unit;
-      tray(w,d,bw,bd,h);
-      const slant=Math.hypot(h,(d-bd)/2),angle=Math.atan2((d-bd)/2,h);
-      addPlanePrint(bw*.74,slant*.72,[0,0,(d+bd)/4+.01],[angle,0,0]);
-      if(config.mode!=='front')addPlanePrint(bw*.74,slant*.72,[0,0,-(d+bd)/4-.01],[-angle,Math.PI,0]);
-      if(config.mode==='full')for(const sign of [-1,1]) {
-        const sideSlant=Math.hypot(h,(w-bw)/2),sideAngle=Math.atan2((w-bw)/2,h);
-        // Euler YXZ aligns the print normal and vertical axis to this side wall.
-        const mesh=addPlanePrint(bd*.74,sideSlant*.72,[sign*(w+bw)/4+sign*.01,0,0]);
-        mesh.rotation.set(sideAngle,sign*Math.PI/2,0,'YXZ');
-      }
-      // Four tuck flaps leave the corner construction visible.
-      board(w*.98,d*.52,[0,h/2+.013,-d*.24],[-Math.PI/2,0,0]);
-      board(w*.98,d*.49,[0,h/2+.026,d*.255],[-Math.PI/2,0,0]);
-      for(const sign of [-1,1]) board(d*.85,w*.18,[sign*w*.41,h/2-.01,0],[-Math.PI/2,0,Math.PI/2]);
-    };
-    const addBox = (kind='folding') => {
-      const s=config.size,unit=4.5/Math.max(s.w,s.d),w=s.w*unit,d=s.d*unit,h=s.h*unit;
-      const t=materialType==='corrugated'?.024:.012;
-      board(w,d,[0,-h/2,0],[-Math.PI/2,0,0]);
-      board(w,h,[0,0,d/2]);board(w,h,[0,0,-d/2]);
-      for(const sign of [-1,1]) {
-        board(d-t,h,[sign*(w/2-t/2),0,0],[0,Math.PI/2,0]);
-        board(d*.38,h*.9,[sign*(w/2-t*1.5),0,-d*.29],[0,Math.PI/2,0]);
-        board(d*.94,w*.23,[sign*w*.38,h/2-t,0],[-Math.PI/2,0,Math.PI/2]);
-      }
-      // Hinge, top panel and front tuck are separate sheets with small assembly gaps.
-      board(w+t,d+t,[0,h/2+t,0],[-Math.PI/2,0,0]);
-      board(w*.84,Math.min(h*.35,.22),[0,h/2-Math.min(h*.175,.11),d/2-t]);
-      if(kind==='pizza') {
-        for(const sign of [-1,1])board(d*.91,h*.8,[sign*(w/2+t),h*.04,0],[0,Math.PI/2,0]);
-        addPlanePrint(w*.84,d*.84,[0,h/2+t*1.6,0],[-Math.PI/2,0,0]);
-        addGuideRect(w*.84,d*.84,[0,h/2+t*1.7,0],[-Math.PI/2,0,0]);
-        if(config.mode!=='front')addPlanePrint(w*.84,h*.7,[0,0,d/2+t*.7]);
-      }else {
-        addPlanePrint(w*.88,h*.82,[0,0,d/2+t*.7]);
-        addGuideRect(w*.88,h*.82,[0,0,d/2+t*.8]);
-        if(config.mode!=='front')addPlanePrint(w*.88,h*.82,[0,0,-d/2-t*.7],[0,Math.PI,0]);
-        if(config.mode==='full')addPlanePrint(w*.88,d*.82,[0,h/2+t*1.6,0],[-Math.PI/2,0,0]);
-      }
-      if(config.mode==='full') {
-        addPlanePrint(d*.84,h*.8,[w/2+t*1.7,0,0],[0,Math.PI/2,0]);
-        addPlanePrint(d*.84,h*.8,[-w/2-t*1.7,0,0],[0,-Math.PI/2,0]);
-      }
-      if(materialType==='corrugated') {
-        // Exposed E-flute edge under the lid, kept very fine at normal viewing distance.
-        const points=[];
-        for(let i=0;i<=160;i++)points.push(new THREE.Vector3(-w/2+w*i/160,h/2+.004+Math.sin(i*Math.PI/2)*.008,d/2+.003));
-        add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),160,.003,4,false),baseMat);
+    const addSurfacePrint = ({surface,width,height,area,group,offset}) => {
+      const [fx,fy,oy=0]=area;
+      const print={sideSafe:(1-fx)/2,topSafe:(1-fy)/2+oy,bottomSafe:(1-fy)/2-oy};
+      const settings={aspect:width/height,print};
+      const canvas=document.createElement('canvas');drawArtworkCanvas(canvas,config,settings,artworkImage);
+      const texture=dispose(new THREE.CanvasTexture(canvas));texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=artTex.anisotropy;
+      const material=dispose(printMat.clone());material.map=texture;material.side=THREE.FrontSide;
+      panelLayers.push({canvas,texture,aspect:settings});
+      const geometry=surfaceGeometry(THREE,surface,['bag','pouch','sleeve','flat-sleeve','carrier'].includes(config.pkg.model)?64:8,['bag','pouch','sleeve','flat-sleeve','carrier'].includes(config.pkg.model)?80:8,offset);
+      const ink=add(geometry,material,null,null,null,group);ink.castShadow=false;ink.renderOrder=5;
+      if(config.showGuides){
+        const points=[],x0=(1-fx)/2,x1=1-x0,y0=(1-fy)/2+oy,y1=y0+fy;
+        for(let edge=0;edge<4;edge++)for(let i=0;i<=32;i++){
+          const t=i/32,u=edge===0?x0+(x1-x0)*t:edge===1?x1:edge===2?x1-(x1-x0)*t:x0;
+          const v=edge===0?y0:edge===1?y0+(y1-y0)*t:edge===2?y1:y1-(y1-y0)*t;
+          const du=new THREE.Vector3(...surface(u+.0001,v)).sub(new THREE.Vector3(...surface(u-.0001,v)));
+          const dv=new THREE.Vector3(...surface(u,v+.0001)).sub(new THREE.Vector3(...surface(u,v-.0001)));
+          const normal=dv.cross(du).normalize();points.push(new THREE.Vector3(...surface(u,v)).addScaledVector(normal,offset*2));
+        }
+        const guide=new THREE.Line(dispose(new THREE.BufferGeometry().setFromPoints(points)),guideLineMat);group.add(guide);
       }
     };
-    const addClamshell = () => {
-      const s=config.size,unit=4.25/Math.max(s.w,s.d),w=s.w*unit,d=s.d*unit,h=s.h*unit;
-      tray(w,d,w*.83,d*.83,h*.5,-h*.25);
-      // Inverted upper tray, joined by a real rear hinge and front locking tab.
-      tray(w*.84,d*.84,w,d,h*.5,h*.25,true);
-      board(w*.7,.055,[0,.01,-d/2],[Math.PI/2,0,0]);
-      board(w*.22,.15,[0,0,d/2+.015]);
-      addPlanePrint(w*.72,d*.72,[0,h*.5+.024,0],[-Math.PI/2,0,0]);
-    };
-
-    const addBag = () => {
-      const s=config.size;
-      const max=Math.max(Number(s.w||260),Number(s.h||320));
-      const unit=4.5/max,w=Number(s.w)*unit,h=Number(s.h)*unit,d=Number(s.d)*unit;
-      const t=.045;
-      add(roundedPrismGeometry(THREE,w,h,t,.055,.012),baseMat,[0,0,d/2]);
-      add(roundedPrismGeometry(THREE,w,h,t,.055,.012),baseMat,[0,0,-d/2]);
-      add(new THREE.BoxGeometry(t,h*.98,d),baseMat,[-w/2,0,0]);
-      add(new THREE.BoxGeometry(t,h*.98,d),baseMat,[w/2,0,0]);
-      add(new THREE.BoxGeometry(w*.98,t,d),baseMat,[0,-h/2,0]);
-      add(new THREE.BoxGeometry(w*.92,.018,d*.015),innerDark,[0,h/2-.02,0]);
-      add(new THREE.BoxGeometry(.018,h*.84,d*.96),seamMat,[-w/2+.05,-.04,0]);
-      add(new THREE.BoxGeometry(.018,h*.84,d*.96),seamMat,[w/2-.05,-.04,0]);
-
-      addPlanePrint(w*.68,h*.58,[0,-h*.02,d/2+.03]);
-      addGuideRect(w*.68,h*.58,[0,-h*.02,d/2+.035]);
-      if(config.mode!=='front') addPlanePrint(w*.68,h*.58,[0,-h*.02,-d/2-.03],[0,Math.PI,0]);
-      if(config.mode==='full') for(const sign of [-1,1])addPlanePrint(d*.62,h*.54,[sign*(w/2+.03),-h*.02,0],[0,sign*Math.PI/2,0]);
-
-      if(['twisted','rope'].includes(config.pkg.profile)){
-        const handleMat=dispose(new THREE.MeshPhysicalMaterial({
-          color: config.pkg.profile==='rope'?0x5f4635:baseColor,
-          roughness: config.pkg.profile === 'rope' ? 0.62 : 0.76
-        }));
-        if (config.pkg.profile !== 'rope') recolorMaterials.push(handleMat);
-        const handleZ=[d/2+.08,-d/2-.08];
-        handleZ.forEach(z=>{
-          const curve=new THREE.CatmullRomCurve3([
-            new THREE.Vector3(-w*.25,h*.38,z),
-            new THREE.Vector3(-w*.23,h*.73,z),
-            new THREE.Vector3(0,h*.88,z),
-            new THREE.Vector3(w*.23,h*.73,z),
-            new THREE.Vector3(w*.25,h*.38,z)
-          ]);
-          add(new THREE.TubeGeometry(curve,64,config.pkg.profile === 'rope' ? 0.045 : 0.055,10,false),handleMat);
-        });
-      }
-    };
-
-    const addPouch = () => {
-      const s=config.size;
-      const max=Math.max(Number(s.w||160),Number(s.h||230));
-      const unit=4.5/max,w=Number(s.w)*unit,h=Number(s.h)*unit,d=2*Number(s.gusset)*unit;
-      const shape=roundedRectShape(THREE,w,h,.16);
-      const geo=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelSegments:5,bevelSize:.06,bevelThickness:.06});
-      geo.center(); geo.computeVertexNormals();
-      add(geo,baseMat);
-      addPlanePrint(w*.83,h*.72,[0,-h*.01,d/2+.075]);
-      addGuideRect(w*.83,h*.72,[0,-h*.01,d/2+.08]);
-      if(config.mode!=='front') addPlanePrint(w*.83,h*.72,[0,-h*.01,-d/2-.075],[0,Math.PI,0]);
-      add(new THREE.BoxGeometry(w*.92,.035,d*1.05),seamMat,[0,h*.37,0]);
-      add(new THREE.BoxGeometry(w*.88,.03,d*1.05),seamMat,[0,-h*.38,0]);
-    };
-
-    const addCarrier = () => {
-      const layout=carrierLayout(config.size),unit=4.6/Math.max(layout.w,layout.d);
-      const w=layout.w*unit,d=layout.d*unit,h=.28,rim=layout.rim*unit/2;
-      // Nominal tray footprint. Recesses are visual approximations, not mould data.
-      add(roundedPrismGeometry(THREE,w,h,d,.12,.025),baseMat);
-      layout.centers.forEach(([cx,cy])=>{
-        const x=(cx-layout.w/2)*unit,z=(cy-layout.d/2)*unit;
-        const pts=[new THREE.Vector2(rim*.58,.01),new THREE.Vector2(rim*.60,.07),new THREE.Vector2(rim*.72,.28),new THREE.Vector2(rim*.85,.34)];
-        add(new THREE.LatheGeometry(pts,96),baseMat,[x,0,z]);
-        add(new THREE.CircleGeometry(rim*.59,96),baseMat,[x,.012,z],[-Math.PI/2,0,0]);
-      });
-      add(new THREE.BoxGeometry(.12,.32,d*.75),baseMat,[0,.14,0]);
-      if(config.size.cups===4)add(new THREE.BoxGeometry(w*.75,.32,.12),baseMat,[0,.14,0]);
-      const pw=w*.08,ph=d*(config.size.cups===4?.08:.5);
-      board(pw,ph,[0,.305,0],[-Math.PI/2,0,0]);addPlanePrint(pw,ph,[0,.321,0],[-Math.PI/2,0,0]);
-    };
-
-    const addHolderSleeve = () => {
-      const s=config.size,unit=4.7/Math.max(s.w,s.h),w=s.w*unit,h=s.h*unit,d=s.d*unit;
-      const shape=new THREE.Shape();
-      shape.moveTo(-w*.46,-h/2);shape.lineTo(w*.46,-h/2);shape.lineTo(w/2,h/2);shape.lineTo(-w/2,h/2);shape.closePath();
-      const hole=new THREE.Path();hole.absellipse(0,h*.08,w*.14,h*.26,0,Math.PI*2,false,0);shape.holes.push(hole);
-      const geo=new THREE.ExtrudeGeometry(shape,{depth:.018,bevelEnabled:false});
-      add(geo,baseMat,[0,0,d/2]);add(geo.clone(),baseMat,[0,0,-d/2]);
-      board(w*.92,d,[0,-h/2,0],[-Math.PI/2,0,0]);
-      for(const sign of [-1,1]){addPlanePrint(w*.24,h*.36,[sign*w*.3,h*.02,d/2+.022]);
-        if(config.mode!=='front')addPlanePrint(w*.24,h*.36,[sign*w*.3,h*.02,-d/2-.004],[0,Math.PI,0]);}
-    };
-
-    const addCupSleeve = () => {
-      const size=config.size,unit=3.1/size.top,h=size.height*unit;
-      const topR=size.top*unit/2,bottomR=size.bottom*unit/2,t=.018;
-      const pts=Array.from({length:65},(_,i)=>new THREE.Vector2(bottomR+(topR-bottomR)*i/64,-h/2+h*i/64));
-      const shell=[...pts,...pts.slice().reverse().map(p=>new THREE.Vector2(p.x-t,p.y)),pts[0]];
-      add(new THREE.LatheGeometry(shell,192),baseMat);
-      const print=add(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p.x+.002,p.y)),192),printMat);
-      print.rotation.y=Math.PI;print.renderOrder=4;
-    };
-
-    const addFoodSleeve = () => {
-      const s=config.size,unit=4.7/s.h,w=s.w*unit,h=s.h*unit,d=s.d*unit;
-      const shape=new THREE.Shape();
-      shape.moveTo(-w/2,-h/2);shape.lineTo(w/2,-h/2);shape.lineTo(w*.46,h/2);
-      shape.quadraticCurveTo(0,h*.25,-w*.46,h/2);shape.closePath();
-      const geo=new THREE.ExtrudeGeometry(shape,{depth:.012,bevelEnabled:false});
-      add(geo,baseMat,[0,0,d/2]);
-      add(geo.clone(),baseMat,[0,0,-d/2]);
-      board(w,d,[0,-h/2,0],[-Math.PI/2,0,0]);
-      for(const sign of [-1,1])board(d,h*.9,[sign*w*.475,-h*.04,0],[0,Math.PI/2,0]);
-      addPlanePrint(w*.72,h*.62,[0,-h*.05,d/2+.016]);
-      addGuideRect(w*.72,h*.62,[0,-h*.05,d/2+.02]);
-      if(config.mode!=='front')addPlanePrint(w*.72,h*.62,[0,-h*.05,-d/2-.004],[0,Math.PI,0]);
-    };
-
-    const addFlatSleeve = () => {
-      const s=config.size,unit=5/s.h,w=s.w*unit,h=s.h*unit,d=s.d*unit;
-      add(roundedPrismGeometry(THREE,w,h,d,.08,.025),baseMat);
-      addPlanePrint(w*.78,h*.72,[0,0,d/2+.04]);
-      add(new THREE.BoxGeometry(w*.92,.025,.02),seamMat,[0,-h*.43,d/2+.05]);
-    };
-
-    switch(config.pkg.model){
-      case 'cup': addCup(); break;
-      case 'bowl': addBowl(); break;
-      case 'bottle': addBottle(); break;
-      case 'tapered-box': addTaperedBox(); break;
-      case 'folding-box': addBox('folding'); break;
-      case 'pizza-box': addBox('pizza'); break;
-      case 'clamshell': addClamshell(); break;
-      case 'bag': addBag(); break;
-      case 'pouch': addPouch(); break;
-      case 'carrier': addCarrier(); break;
-      case 'holder-sleeve': addHolderSleeve(); break;
-      case 'cup-sleeve': addCupSleeve(); break;
-      case 'sleeve': addFoodSleeve(); break;
-      case 'flat-sleeve': addFlatSleeve(); break;
-      default: addFlatSleeve(); break;
+    if(config.pkg.model==='cup')addCup();
+    else if(config.pkg.model==='bowl')addBowl();
+    else if(config.pkg.model==='bottle')addBottle();
+    else {
+      const model=buildPackageModel({THREE,config,baseMaterial:baseMat,inkMaterial:printMat,track:dispose,recolor:recolorMaterials,printSurface:addSurfacePrint});
+      if(model)root.add(model);
     }
 
     const bbox=new THREE.Box3().setFromObject(root);
@@ -771,7 +513,9 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     key.shadow.camera.top=shadowExtent;
     key.shadow.camera.bottom=-shadowExtent;
     key.shadow.camera.updateProjectionMatrix();
-    camera.position.set(maxDim*.11,maxDim*.12,Math.max(6.2,maxDim*2.1));
+    const elevation=config.pkg.model==='carrier'?.58:config.pkg.model==='pizza-box'?.42:config.pkg.model==='folding-box'||config.pkg.model==='clamshell'?.28:config.pkg.model==='bag'||config.pkg.model==='holder-sleeve'?.24:vessel?.06:.16;
+    const homeDistance=Math.max(6.2,maxDim*2.1);
+    camera.position.set(maxDim*.10,Math.sin(elevation)*homeDistance,Math.cos(elevation)*homeDistance);
     camera.lookAt(0,0,0);
 
     const groundY=-sizeVec.y/2-.025;
@@ -807,6 +551,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     const initialPosition=camera.position.clone();
     const homeDirection=camera.position.clone().normalize();
     const initialRoot=root.rotation.clone();
+    const homeBounds=presentationBounds(sizeVec,elevation);
     const raycaster=new THREE.Raycaster();
     const onFocus=e=>{
       const rect=canvas.getBoundingClientRect();
@@ -822,7 +567,8 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
     const inspect = view => {
       controls.target.set(0,0,0);
       root.rotation.set(0,0,0);
-      const distance=fittedDistance(sizeVec,camera.aspect,camera.fov);
+      const viewSize=view==='top'?{x:sizeVec.x,y:sizeVec.z,z:sizeVec.y}:view==='side'?{x:sizeVec.z,y:sizeVec.y,z:sizeVec.x}:view==='front'?sizeVec:homeBounds;
+      const distance=fittedDistance(viewSize,camera.aspect,camera.fov);
       initialPosition.copy(homeDirection).multiplyScalar(distance);
       if(view==='front')camera.position.set(0,0,distance);
       else if(view==='side')camera.position.set(distance,0,0);
@@ -848,13 +594,13 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
       }
       camera.aspect=w/h;
       camera.updateProjectionMatrix();
-      const distance=fittedDistance(sizeVec,camera.aspect,camera.fov);
+      const distance=fittedDistance(homeBounds,camera.aspect,camera.fov);
       if(firstResize){
         firstResize=false;
         camera.position.copy(homeDirection).multiplyScalar(distance);
       } else if (Math.abs(previousAspect-camera.aspect)>.001) {
         // Preserve orbit, focus and relative zoom on rotation / split-screen.
-        const ratio=distance/fittedDistance(sizeVec,previousAspect,camera.fov);
+        const ratio=distance/fittedDistance(homeBounds,previousAspect,camera.fov);
         camera.position.sub(controls.target).multiplyScalar(ratio).add(controls.target);
       }
       previousAspect=camera.aspect;
@@ -952,6 +698,7 @@ export async function mountPackagingScene({ mount, config, onStatus, signal }) {
         const nextBaseColor = hexInt(nextConfig.baseColor, hexInt(nextConfig.material?.color, 0xf4efe7));
         recolorMaterials.forEach(material => {
           material.color?.setHex?.(nextBaseColor);
+          if(material.userData.colorFactor)material.color.multiplyScalar(material.userData.colorFactor);
           material.needsUpdate = true;
         });
       }

@@ -42,6 +42,12 @@ export function materialPreset(config) {
     };
   }
 
+  // Flexible laminate has a soft, broad reflection, not a thick resin coating.
+  if(type==='film') return {
+    metalness:0,transmission:0,roughness:finish==='gloss'?.24:finish==='matte'?.78:.48,
+    clearcoat:finish==='gloss'?.16:.025,clearcoatRoughness:.32,
+    specularIntensity:.65,envMapIntensity:.8,bumpScale:.00035
+  };
   const raw=['kraft','corrugated','pulp'].includes(type);
   const coated=type==='paper-coated';
   return {
@@ -54,9 +60,9 @@ export function materialPreset(config) {
       : coated
         ? Math.max(.13,layer.roughness*.72)
         : layer.roughness,
-    clearcoat:raw?0:coated?Math.max(layer.clearcoat,.12):layer.clearcoat*.62,
+    clearcoat:raw?0:coated?layer.clearcoat*.22:layer.clearcoat*.08,
     clearcoatRoughness:coated?Math.min(.24,layer.clearcoatRoughness):layer.clearcoatRoughness,
-    bumpScale:type==='pulp'?.026:type==='corrugated'?.013:type==='kraft'?.0085:coated?.0012:finish==='gloss'?.0007:.0025
+    bumpScale:type==='pulp'?.010:type==='corrugated'?.0018:type==='kraft'?.0022:coated?.0004:finish==='gloss'?.00035:.001
   };
 }
 
@@ -70,8 +76,8 @@ export function createInkMaterial(THREE, config, texture) {
       alphaTest: 0.08,
       alphaToCoverage: true,
       depthWrite: true,
-      roughness: config.finish?.id === 'gloss' ? 0.18 : config.printProcess?.id === 'screen' ? 0.42 : 0.34,
-      clearcoat: config.finish?.id === 'gloss' ? 0.65 : 0.08,
+      roughness: config.material.type.includes('plastic') ? (config.finish?.id==='gloss'?.18:.42) : Math.max(.24,materialPreset(config).roughness-.04),
+      clearcoat: config.material.type.includes('plastic') ? (config.finish?.id==='gloss'?.32:.04) : materialPreset(config).clearcoat,
       clearcoatRoughness: 0.16,
       metalness: 0,
       side: config.material.type.includes('plastic') ? THREE.DoubleSide : THREE.FrontSide,

@@ -16,7 +16,7 @@ Reviewed 2026-09-13. All views are **nominal construction studies**, not convert
 | Stand-up pouches | Front/back W×H panels and W×2G opened bottom gusset. The catalogue notation G is explicitly interpreted as folded gusset depth. Factory must confirm this convention and seal/zip details. 3D width, height and nominal opened depth use one scale. |
 | Food / cutlery sleeves | Real W/D/H control the panel dimensions. Food-sleeve mouth follows the model's quadratic curve; components are separated where seam construction is unknown. |
 | Moulded-fibre carriers | W×D top view with 2/4 nominal cup-rim envelopes. These are **not cavity diameters**. The 3D spacing now uses the same W/D/rim data. Cavity shape and tray depth remain illustrative. |
-| Corrugated holders | Two shaped faces, base and illustrative handle opening dimensioned from W/D/H. 3D has separate thin faces and base instead of a thick solid slab. Retention and structural strength require supplier engineering. |
+| Corrugated holders | Basket-wall strip, base, cup-retention deck and central carrying handle. The same dimensions and hole layout drive the 3D model. The four-cup prototype depth is 200 mm to avoid overlapping nominal 98 mm cup-rim envelopes; this is a design assumption, not an approved supplier SKU. Retention and structural strength require supplier engineering. |
 
 ## Artwork and interaction
 
@@ -33,3 +33,15 @@ Obtain supplier CAD/dielines and mould drawings for every SKU, dimension datum (
 ## Validation
 
 Automated regressions exercise every catalogue size/material and permitted cup rim. They cover finite closed cup profiles, wall/capacity response, lid mismatch rejection, cone arc conservation, tapered corner lengths, sheet bounds, artwork bounds, independent rectangular depth, pouch gusset convention and carrier spacing. Static SVG renders of each construction family were inspected. Client and SSR builds pass. GPU/WebGL rendering still needs visual checking on actual devices; the available browser has WebGL disabled.
+
+## Surface-model revision
+
+Rigid bag/pouch blocks and ring-built pulp carriers were replaced with continuous surface models in `package-models.js`. Paper bags have a true open mouth, inward side gussets and lightly bowed faces. Laminate pouches taper from an inflated body into thin seals and a folded standing base. Pulp carriers have continuous recessed wells and rounded footprint corners. Cartons use thin sheets, small edge radii, lid reveals and laps. Coffee, food and cutlery sleeves remain open sheet constructions.
+
+Ink is generated on the same surface as the model, with a small normal offset to prevent flickering. Paper and film reflectance was restrained; ink sheen follows the substrate. Elevated presentation angles expose carrier cavities and box lids, with projected bounds used for camera fitting.
+
+Construction references (visual form only; not imported as SKU tooling):
+- Huhtamaki cup carrier families: https://www.huhtamaki.com/en/foodservice/categories/molded-fiber-packaging/cup-carriers/
+- Huhtamaki drink carrier constructions: https://www.huhtamaki.com/en-us/north-america/foodservice/drink-carriers-and-trays/
+
+Twenty regression checks cover all catalogue sizes, open bag mouths, separated pouch seals, substrate/ink UV agreement, carrier recesses, holder opening counts and elevated camera fit. Software geometry renders were inspected for shape and occlusion; these do not reproduce WebGL lighting or physical-material appearance. GPU visual QA remains outstanding in the available browser environment.
