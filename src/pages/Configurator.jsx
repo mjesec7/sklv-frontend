@@ -19,6 +19,7 @@ import '../styles/configurator.css';
 
 const COPY = {
   en: {
+    settingsMenu: 'Configure package', settingsDone: 'Done · view package',
     cupDimensions: 'Cup dimensions', rimWidth: 'Rim diameter / width', wallThickness: 'Wall thickness',
     estimatedCapacity: 'Estimated brimful capacity', dimensionReset: 'Reset dimensions',
     dimensionNote: 'Preview limits; final thickness, strength and lid fit are confirmed with the factory. Thickness alone is not a quality grade.',
@@ -111,6 +112,7 @@ const COPY = {
     seoDesc: 'Preview branded cups, bowls, boxes, bags, pouches and holders in higher-fidelity 3D with package-specific print zones and manufacturing views.'
   },
   ru: {
+    settingsMenu: 'Настроить упаковку', settingsDone: 'Готово · посмотреть упаковку',
     cupDimensions: 'Размеры стакана', rimWidth: 'Диаметр горловины / ширина', wallThickness: 'Толщина стенки',
     estimatedCapacity: 'Расчётный объём до края', dimensionReset: 'Сбросить размеры',
     dimensionNote: 'Пределы для макета. Толщину, прочность и посадку крышки подтверждает завод. Толщина сама по себе не определяет качество.',
@@ -203,6 +205,7 @@ const COPY = {
     seoDesc: '3D-примерка дизайна на стаканы, боулы, коробки, пакеты, паучи и холдеры с корректными зонами печати и производственными видами.'
   },
   uz: {
+    settingsMenu: 'Qadoqni sozlash', settingsDone: 'Tayyor · qadoqni ko‘rish',
     cupDimensions: 'Stakan o‘lchamlari', rimWidth: 'Og‘iz diametri / kenglik', wallThickness: 'Devor qalinligi',
     estimatedCapacity: 'Chetigacha hisoblangan hajm', dimensionReset: 'O‘lchamlarni tiklash',
     dimensionNote: 'Maket chegaralari. Yakuniy qalinlik, mustahkamlik va qopqoq mosligini zavod tasdiqlaydi. Qalinlikning o‘zi sifat darajasi emas.',
@@ -318,13 +321,11 @@ function useThrottledValue(value, interval = 42) {
   return throttled;
 }
 
-function Preview3D({ config: requestedConfig, text }) {
+function Preview3D({ config: requestedConfig, text, quality, setQuality, background, setBackground }) {
   const config = useThrottledValue(requestedConfig, 100);
   const mountRef = useRef(null);
   const controllerRef = useRef(null);
   const [status, setStatus] = useState('loading');
-  const [quality, setQuality] = useState('studio');
-  const [background, setBackground] = useState('studio');
   const [expanded, setExpanded] = useState(false);
   const [retry, setRetry] = useState(0);
   const wrapRef = useRef(null);
@@ -353,6 +354,8 @@ function Preview3D({ config: requestedConfig, text }) {
       previousFocus?.focus?.();
     };
   }, [expanded]);
+  useEffect(() => { controllerRef.current?.setQuality?.(quality); }, [quality]);
+  useEffect(() => { controllerRef.current?.setBackground?.(background); }, [background]);
   const appearanceConfig = useThrottledValue(config, 42);
   const latestConfigRef = useRef(config);
   latestConfigRef.current = config;
@@ -417,10 +420,10 @@ function Preview3D({ config: requestedConfig, text }) {
   return (
     <div ref={wrapRef} className={`cfg-three-wrap${expanded ? ' cfg-expanded' : ''}`} role={expanded ? 'dialog' : undefined} aria-modal={expanded || undefined} aria-label={expanded ? text.view3d : undefined}>
       <div className="cfg-studio-toolbar">
-        <label>{text.quality}<select value={quality} onChange={event => {setQuality(event.target.value);controllerRef.current?.setQuality?.(event.target.value);}}>
+        <label className="cfg-desktop-preview-setting">{text.quality}<select value={quality} onChange={event => {setQuality(event.target.value);controllerRef.current?.setQuality?.(event.target.value);}}>
           {['smooth','studio','ultra'].map(value => <option key={value} value={value}>{text[value]}</option>)}
         </select></label>
-        <label>{text.background}<select value={background} onChange={event => {setBackground(event.target.value);controllerRef.current?.setBackground?.(event.target.value);}}>
+        <label className="cfg-desktop-preview-setting">{text.background}<select value={background} onChange={event => {setBackground(event.target.value);controllerRef.current?.setBackground?.(event.target.value);}}>
           <option value="studio">{text.studioBackground}</option><option value="slate">{text.slateBackground}</option><option value="grid">{text.gridBackground}</option>
         </select></label>
         <button type="button" disabled={status !== 'ready'} onClick={() => controllerRef.current?.exportPNG?.()}>{text.download}</button>
@@ -452,6 +455,47 @@ export default function Configurator() {
   const { lang } = useLang();
   const to = useLocalizedPath();
   const text = COPY[lang] || COPY.en;
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsMenuRef = useRef(null);
+  const settingsButtonRef = useRef(null);
+  const [quality, setQuality] = useState('studio');
+  const [background, setBackground] = useState('studio');
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    settingsButtonRef.current?.focus({preventScroll:true});
+  };
+  useEffect(() => {
+    const smallScreen = window.matchMedia('(max-width: 1120px)');
+    const updateAvailableHeight = () => {
+      const button = settingsButtonRef.current;
+      if (!button || !smallScreen.matches) return;
+      const viewport = window.visualViewport;
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      settingsMenuRef.current?.style.setProperty('--cfg-settings-available', `${Math.max(100, bottom - button.getBoundingClientRect().bottom - 20)}px`);
+    };
+    const onResize = () => { if (!smallScreen.matches) setSettingsOpen(false); updateAvailableHeight(); };
+    const onOutside = event => {
+      if (smallScreen.matches && !settingsMenuRef.current?.contains(event.target)) setSettingsOpen(false);
+    };
+    smallScreen.addEventListener('change', onResize);
+    if (settingsOpen) {
+      updateAvailableHeight();
+      document.addEventListener('pointerdown', onOutside);
+      window.addEventListener('scroll', updateAvailableHeight, {passive:true});
+      window.addEventListener('resize', updateAvailableHeight);
+      window.visualViewport?.addEventListener('resize', updateAvailableHeight);
+      window.visualViewport?.addEventListener('scroll', updateAvailableHeight);
+    }
+    return () => {
+      smallScreen.removeEventListener('change', onResize);
+      document.removeEventListener('pointerdown', onOutside);
+      window.removeEventListener('scroll', updateAvailableHeight);
+      window.removeEventListener('resize', updateAvailableHeight);
+      window.visualViewport?.removeEventListener('resize', updateAvailableHeight);
+      window.visualViewport?.removeEventListener('scroll', updateAvailableHeight);
+    };
+  }, [settingsOpen]);
 
   const [groupId, setGroupId] = useState('cups');
   const groupPackages = useMemo(() => PACKAGES.filter(item => item.group === groupId), [groupId]);
@@ -658,7 +702,28 @@ export default function Configurator() {
 
       <section className="cfg-section">
         <div className="wrap">
-          <div className="cfg-family-tabs" role="tablist" aria-label={text.packageFamily}>
+          <div className="cfg-shell">
+            <div className="cfg-settings-menu" ref={settingsMenuRef}
+              onKeyDown={event => {
+                if (event.key === 'Escape' && settingsOpen) { event.preventDefault(); closeSettings(); }
+              }}
+              onBlur={event => {
+                if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setSettingsOpen(false);
+              }}>
+              <button ref={settingsButtonRef} type="button" className="cfg-settings-toggle"
+                aria-expanded={settingsOpen} aria-controls="cfg-settings-panel"
+                onClick={() => {
+                  if (!settingsOpen) settingsMenuRef.current?.scrollIntoView({block:'start',behavior:'auto'});
+                  setSettingsOpen(open => !open);
+                }}>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  {settingsOpen ? <path d="M6 6l12 12M6 18L18 6"/> : <path d="M4 6h16M4 12h16M4 18h16"/>}
+                </svg>
+                <span>{text.settingsMenu}</span>
+                <span className="cfg-settings-chevron" aria-hidden="true">{settingsOpen ? '−' : '+'}</span>
+              </button>
+              <div id="cfg-settings-panel" className={`cfg-settings-panel${settingsOpen ? ' is-open' : ''}`}>
+          <div className="cfg-family-tabs" role="group" aria-label={text.packageFamily}>
             {PACKAGE_GROUPS.map(group => (
               <button
                 type="button"
@@ -671,9 +736,7 @@ export default function Configurator() {
               </button>
             ))}
           </div>
-
-          <div className="cfg-shell">
-            <aside className="cfg-controls" aria-label={text.brief}>
+            <aside className="cfg-controls" aria-label={text.settingsMenu}>
               <div className="cfg-control-group full">
                 <label>{text.packageType}</label>
                 <div className="cfg-product-grid">
@@ -838,7 +901,24 @@ export default function Configurator() {
               </label>
 
               <button type="button" className="cfg-reset full" onClick={resetArtwork}>{text.reset}</button>
+              <div className="cfg-two cfg-mobile-preview-settings full">
+                <div className="cfg-control-group">
+                  <label htmlFor="cfg-menu-quality">{text.quality}</label>
+                  <select id="cfg-menu-quality" value={quality} onChange={event => setQuality(event.target.value)}>
+                    {['smooth','studio','ultra'].map(value => <option key={value} value={value}>{text[value]}</option>)}
+                  </select>
+                </div>
+                <div className="cfg-control-group">
+                  <label htmlFor="cfg-menu-background">{text.background}</label>
+                  <select id="cfg-menu-background" value={background} onChange={event => setBackground(event.target.value)}>
+                    <option value="studio">{text.studioBackground}</option><option value="slate">{text.slateBackground}</option><option value="grid">{text.gridBackground}</option>
+                  </select>
+                </div>
+              </div>
+              <button type="button" className="cfg-settings-done full" onClick={closeSettings}>{text.settingsDone}</button>
             </aside>
+              </div>
+            </div>
 
             <div className="cfg-workspace">
               <div className="cfg-view-tabs">
@@ -854,7 +934,7 @@ export default function Configurator() {
                 </div>
 
                 {view === '3d'
-                  ? <Preview3D config={config} text={text} />
+                  ? <Preview3D config={config} text={text} quality={quality} setQuality={setQuality} background={background} setBackground={setBackground} />
                   : <DielinePreview config={config} text={text} onArtworkChange={next=>{if(next.x!==undefined)setX(next.x);if(next.y!==undefined)setY(next.y);if(next.rotation!==undefined)setRotation(next.rotation);}} />}
               </div>
 

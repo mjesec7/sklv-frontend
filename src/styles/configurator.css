@@ -796,3 +796,73 @@
 .cfg-manufacturing-dimensions div{padding:12px;border:1px solid #ded7ce;border-radius:10px;background:#fffdf9}
 .cfg-manufacturing-dimensions dt{font-size:11px;color:#76685e}
 .cfg-manufacturing-dimensions dd{margin:4px 0 0;font-size:13px;font-weight:700;color:#332b25;font-variant-numeric:tabular-nums}
+
+/* One disclosure contains all configuration controls below the desktop breakpoint. */
+.cfg-settings-menu, .cfg-settings-panel { display: contents; }
+.cfg-shell .cfg-family-tabs { grid-column: 1 / -1; margin-bottom: -16px; }
+.cfg-settings-toggle, .cfg-settings-done, .cfg-mobile-preview-settings { display: none; }
+
+@media (max-width: 1120px) {
+  .cfg-shell { gap: 14px; }
+  .cfg-settings-menu {
+    display: block;
+    position: sticky;
+    top: calc(88px + env(safe-area-inset-top, 0px));
+    scroll-margin-top: calc(88px + env(safe-area-inset-top, 0px));
+    width: 100%;
+    z-index: 30;
+  }
+  .cfg-workspace { order: 0; }
+  .cfg-settings-toggle, .cfg-settings-done {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 1px solid var(--burgundy);
+    border-radius: 14px;
+    background: var(--burgundy);
+    color: white;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 750;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .cfg-settings-toggle { justify-content: flex-start; box-shadow: 0 6px 20px rgba(35,22,14,.12); }
+  .cfg-settings-toggle svg { flex: 0 0 auto; }
+  .cfg-settings-chevron { margin-left: auto; font-size: 22px; line-height: 1; }
+  .cfg-settings-toggle:focus-visible, .cfg-settings-done:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .cfg-settings-panel { display: none; }
+  .cfg-settings-panel.is-open {
+    display: block;
+    position: absolute;
+    inset: calc(100% + 8px) 0 auto;
+    max-height: calc(100vh - 174px);
+    max-height: min(var(--cfg-settings-available, 70dvh), calc(100dvh - 174px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: #fbf7f0;
+    box-shadow: 0 18px 48px rgba(35,22,14,.2);
+    scrollbar-width: thin;
+  }
+  .cfg-shell .cfg-family-tabs { flex-wrap: wrap; gap: 6px; padding: 16px 16px 0; margin: 0; overflow: visible; }
+  .cfg-settings-panel .cfg-controls {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .cfg-mobile-preview-settings { display: grid; }
+  .cfg-studio-toolbar .cfg-desktop-preview-setting { display: none; }
+  .cfg-expanded .cfg-studio-toolbar .cfg-desktop-preview-setting { display: grid; }
+  .cfg-settings-done { position: sticky; bottom: 0; box-shadow: 0 -8px 16px #fbf7f0; }
+}
