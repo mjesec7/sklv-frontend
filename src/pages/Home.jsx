@@ -1,3 +1,4 @@
+import { BusinessIntro, Industries, StartingPrices, OrderFAQ, DesignServices } from '../components/BusinessSections.jsx';
 import { useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Reveal from '../components/Reveal.jsx';
@@ -57,6 +58,9 @@ export default function Home() {
 
       <BoldHero content={content} t={t} lang={lang} scrollTo={scrollTo} />
 
+      <BusinessIntro />
+      <Industries />
+
       {/* ============ SERVICES — packaging leads ============ */}
       <section className="services section" id="services">
         <div className="wrap">
@@ -91,6 +95,8 @@ export default function Home() {
           </Reveal>
         </div>
       </section>
+
+      <DesignServices />
 
       {/* ============ PROCESS ============ */}
       <section className="section" id="process">
@@ -150,6 +156,9 @@ export default function Home() {
           </Reveal>
         </div>
       </section>
+
+      <StartingPrices />
+      <OrderFAQ />
 
       {/* ============ INQUIRY ============ */}
       <section className="inquiry section" id="inquiry">

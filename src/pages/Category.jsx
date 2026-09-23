@@ -1,3 +1,4 @@
+import { PackagingGuide } from '../components/BusinessSections.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Reveal from '../components/Reveal.jsx';
@@ -40,7 +41,7 @@ export default function Category() {
   if (!category) return <NotFound />;
 
   const name = localName(category, lang);
-  const description = category.description
+  const description = category[`description_${lang}`] || category.description
     || `${name} — ${t('cat_moq_note')} ${t('cats_pricing').split('.')[0]}.`;
 
   return (
@@ -71,9 +72,9 @@ export default function Category() {
           </nav>
           <Reveal as="h1" className="display" delay="1">{name}</Reveal>
           <Reveal as="p" className="lead" style={{ marginTop: 22 }} delay="2">{description}</Reveal>
-          <Reveal as="p" className="cat-count" delay="2">
+          {list.length > 0 && <Reveal as="p" className="cat-count" delay="2">
             {list.length} {list.length === 1 ? 'product' : 'products'} {t('cat_in_category')}
-          </Reveal>
+          </Reveal>}
         </div>
       </section>
 
@@ -88,7 +89,7 @@ export default function Category() {
             ))}
           </nav>
 
-          {list.length === 0 && <p className="empty-note">{t('cat_empty')}</p>}
+          {category.options_en ? <PackagingGuide family={category} /> : list.length === 0 && <p className="empty-note">{t('cat_empty')}</p>}
 
           <div className="prod-grid">
             {list.map((p, i) => (

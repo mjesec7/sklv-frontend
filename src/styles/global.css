@@ -1040,3 +1040,40 @@ html[data-lang='uz'] .display { overflow-wrap: anywhere; }
   .contact-choice-actions .btn { width: 100%; }
 }
 
+
+/* Informational sections remain readable independently of animation and API data. */
+.business-title { font-size: clamp(30px, 4.2vw, 58px); max-width: 22ch; margin-bottom: 28px; }
+.business-split { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(28px, 5vw, 80px); }
+.business-intro .lead, .business-design .lead { max-width: 70ch; margin-bottom: 28px; }
+.business-industries, .business-prices { background: #fbf7f0; border-block: 1px solid rgba(110,97,87,.18); }
+.business-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 32px; }
+.business-cards article { padding: clamp(22px, 3vw, 38px); border: 1px solid rgba(110,97,87,.24); border-radius: 18px; display: flex; flex-direction: column; align-items: flex-start; }
+.business-cards h3 { font-size: clamp(22px, 2vw, 28px); line-height: 1.25; margin: 12px 0 18px; }
+.business-cards p, .business-note { line-height: 1.8; color: #54483f; }
+.business-cards p { margin-bottom: 22px; }
+.business-cards a { margin-top: auto; min-height: 44px; display: inline-flex; align-items: center; gap: 12px; }
+.business-cards h4 { margin: 0 0 12px; }
+.business-cards ul { padding-left: 20px; line-height: 1.9; margin: 0 0 28px; }
+.business-price-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-block: 1px solid rgba(110,97,87,.24); margin-top: 32px; }
+.business-price-grid article { padding: 30px 0; }
+.business-price-grid article + article { padding-left: 40px; border-left: 1px solid rgba(110,97,87,.24); }
+.business-price-grid h3 { font-size: 22px; margin-bottom: 20px; }
+.business-price-grid p { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.business-price-grid strong { font-size: clamp(38px, 5vw, 68px); line-height: 1.2; color: #6d1f2a; }
+.business-note { max-width: 85ch; margin: 26px 0; }
+.business-faq details { border-top: 1px solid rgba(110,97,87,.3); }
+.business-faq details:last-child { border-bottom: 1px solid rgba(110,97,87,.3); }
+.business-faq summary { cursor: pointer; padding: 24px 8px; font-weight: 700; font-size: 18px; line-height: 1.5; }
+.business-faq details p { padding: 0 8px 24px; line-height: 1.8; max-width: 68ch; }
+.packaging-guide { margin-bottom: 44px; }
+.packaging-guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.packaging-guide-grid article:only-child { grid-column: 1 / -1; max-width: 850px; }
+@media (max-width: 850px) {
+  .business-split, .business-cards { grid-template-columns: 1fr; }
+  .business-title { max-width: 100%; }
+}
+@media (max-width: 540px) {
+  .business-price-grid { grid-template-columns: 1fr; }
+  .business-price-grid article + article { padding-left: 0; border-left: 0; border-top: 1px solid rgba(110,97,87,.24); }
+  .business-cards article { padding: 22px; }
+}

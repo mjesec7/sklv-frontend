@@ -1,3 +1,4 @@
+import { StartingPrices, OrderFAQ } from '../components/BusinessSections.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Reveal from '../components/Reveal.jsx';
@@ -62,6 +63,8 @@ export default function Pricing() {
           <Reveal className="pricing-speed" delay="3"><strong>{leadTime}</strong></Reveal>
         </div>
       </section>
+
+      <StartingPrices />
 
       <section className="section pricing-page" style={{ paddingTop: 0 }}>
         <div className="wrap">
@@ -153,6 +156,7 @@ export default function Pricing() {
           </Reveal>
         </div>
       </section>
+      <OrderFAQ />
     </main>
   );
 }

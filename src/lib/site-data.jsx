@@ -1,3 +1,4 @@
+import { withPackagingDefaults } from './packaging-content.js';
 import { createContext, useContext } from 'react';
 
 /*
@@ -10,7 +11,7 @@ const EMPTY = { content: {}, categories: [], products: [], portfolio: [], refere
 const SiteDataContext = createContext(EMPTY);
 
 export function SiteDataProvider({ value, children }) {
-  return <SiteDataContext.Provider value={{ ...EMPTY, ...value }}>{children}</SiteDataContext.Provider>;
+  return <SiteDataContext.Provider value={withPackagingDefaults(value)}>{children}</SiteDataContext.Provider>;
 }
 
 export const useSiteData = () => useContext(SiteDataContext);

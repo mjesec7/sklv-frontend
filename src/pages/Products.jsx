@@ -1,3 +1,4 @@
+import { PackagingGuide } from '../components/BusinessSections.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Reveal from '../components/Reveal.jsx';
@@ -63,7 +64,7 @@ export default function Products() {
             ))}
           </nav>
 
-          {visible.length === 0 && <p className="empty-note">{t('products_empty')}</p>}
+          <PackagingGuide linkCategories={visible.length === 0 && categories.some(c => c.options_en)} />
 
           <div className="prod-grid">
             {visible.map((p, i) => (

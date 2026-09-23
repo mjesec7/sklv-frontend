@@ -1,3 +1,4 @@
+import { DesignServices } from '../components/BusinessSections.jsx';
 import { Link } from 'react-router-dom';
 import Reveal from '../components/Reveal.jsx';
 import { useLang, useLocalizedPath } from '../lib/i18n.jsx';
@@ -98,6 +99,7 @@ export default function Work() {
           )}
         </div>
       </section>
+      <DesignServices />
     </main>
   );
 }

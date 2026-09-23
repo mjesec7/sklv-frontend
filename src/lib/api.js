@@ -1,3 +1,4 @@
+import { withPackagingDefaults } from './packaging-content.js';
 /*
  * On the client, requests go to a same-origin /api (proxied in dev, rewritten
  * in production) unless VITE_API_URL names a separate backend origin.
@@ -78,7 +79,7 @@ export async function fetchSiteData() {
   const [content, categories, products, portfolio, references] = await Promise.all([
     fetchContent(), fetchCategories(), fetchProducts(), fetchPortfolio(), fetchReferences()
   ]);
-  return { content, categories, products, portfolio, references };
+  return withPackagingDefaults({ content, categories, products, portfolio, references });
 }
 
 export async function submitInquiry(formData) {
