@@ -55,6 +55,15 @@ async function createServer() {
 
   const server = http.createServer(async (req, res) => {
     const url = req.url || '/';
+    const portal = /^\/digital\/(client|owner)\/?$/.exec(url.split('?')[0]);
+    if (portal) {
+      const folder = isProd ? 'dist/client' : 'public';
+      const file = path.join(__dirname, folder, 'digital', portal[1], 'index.html');
+      if (fs.existsSync(file)) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return fs.createReadStream(file).pipe(res);
+      }
+    }
 
     if (url.startsWith('/api') || url.startsWith('/uploads')) return proxy(req, res);
 
