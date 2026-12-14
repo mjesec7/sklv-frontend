@@ -39,6 +39,11 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
+    // Serve the isolated browser demo before falling through to React SSR.
+    if (/^\/digital\/(client|owner)\/?$/.test(pathname)) {
+      return env.ASSETS.fetch(request);
+    }
+
     if (pathname.startsWith('/api/') || pathname === '/api' || pathname.startsWith('/uploads/')) {
       return proxyToBackend(request, env);
     }
