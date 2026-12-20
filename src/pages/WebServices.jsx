@@ -4,6 +4,7 @@ import Reveal from '../components/Reveal.jsx';
 import { useLang, useLocalizedPath } from '../lib/i18n.jsx';
 import { useSiteData } from '../lib/site-data.jsx';
 import { Seo, breadcrumbJsonLd } from '../lib/seo.jsx';
+import { briefCopy, briefPath } from '../lib/project-brief.js';
 import { resolveContact } from '../lib/contact.js';
 
 /*
@@ -14,6 +15,7 @@ import { resolveContact } from '../lib/contact.js';
 export default function WebServices() {
   const { t, lang } = useLang();
   const to = useLocalizedPath();
+  const c = briefCopy[lang] || briefCopy.en;
   const { content } = useSiteData();
   const contact = resolveContact(content);
   const detail = content[`service_web_${lang}`] || content.service_web;
@@ -42,6 +44,7 @@ export default function WebServices() {
           <Reveal as="p" className="lead" style={{ marginTop: 22, maxWidth: '56ch' }} delay="2">
             {detail || t('svc2_items').split('|').join(' · ')}
           </Reveal>
+          <Link to={briefPath(to, 'digital')} className="btn wine" style={{ marginTop: 24 }}>{c.digital} <span aria-hidden="true">→</span></Link>
         </div>
       </section>
 
@@ -67,7 +70,7 @@ export default function WebServices() {
               <a className="btn tg-primary" href={contact.telegram} target="_blank" rel="noreferrer">
                 {t('contact_tg_btn')} <span className="arr">→</span>
               </a>
-              <Link to={`${to('')}#inquiry`} className="btn wine">{t('nav_start')} <span className="arr">→</span></Link>
+              <Link to={briefPath(to, 'digital')} className="btn wine">{c.digital} <span className="arr">→</span></Link>
             </div>
           </Reveal>
 

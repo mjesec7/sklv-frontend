@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLang, useLocalizedPath } from '../lib/i18n.jsx';
+import { briefCopy, briefPath } from '../lib/project-brief.js';
 import { LANGS } from '../lib/routes.js';
 
 export default function Nav() {
   const { t, lang, setLang } = useLang();
   const to = useLocalizedPath();
+  const c = briefCopy[lang] || briefCopy.en;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const location = useLocation();
@@ -58,7 +60,7 @@ export default function Nav() {
         <Link to={home} className="nav-logo" aria-label="SKLV — home">SKL<em>V</em></Link>
         <nav className="nav-links" aria-label="Primary">
           {links}
-          <a href={`${home}#inquiry`} onClick={goSection('inquiry')} className="nav-cta">{t('nav_start')}</a>
+          <Link to={briefPath(to, 'packaging')} className="nav-cta">{c.project}</Link>
           {langSwitch()}
         </nav>
         <button
@@ -78,7 +80,7 @@ export default function Nav() {
         <Link to={to('pricing')}>{t('pricing_nav')}<small>04</small></Link>
         <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}<small>05</small></a>
         <a href={`${home}#inquiry`} onClick={goSection('inquiry')}>{t('nav_contact')}<small>06</small></a>
-        <a href={`${home}#inquiry`} onClick={goSection('inquiry')} className="btn wine">{t('nav_start')}</a>
+        <Link to={briefPath(to, 'packaging')} className="btn wine">{c.project}</Link>
         {langSwitch({ alignSelf: 'flex-start', marginTop: 18 })}
       </div>
     </>

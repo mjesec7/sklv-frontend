@@ -1,3 +1,4 @@
+import { briefPath } from '../lib/project-brief.js';
 import { Link } from 'react-router-dom';
 import { useLang, useLocalizedPath, localName } from '../lib/i18n.jsx';
 import { businessCopy, packagingFamilies } from '../lib/packaging-content.js';
@@ -76,6 +77,6 @@ export function DesignServices({ digital = false }) {
   return <section className="section business-design"><div className="wrap">
     <h2 className="display business-title">{digital ? c.digitalTitle : c.designTitle}</h2>
     {digital ? <><div className="business-cards">{c.digital.map(([title, body]) => <article key={title}><h3>{title}</h3><p>{body}</p></article>)}</div><p className="business-note">{c.brief}</p></> : <p className="lead">{c.designBody}</p>}
-    <Link className="btn wine" to={to('') + '#inquiry'}>{c.quote} <span aria-hidden="true">→</span></Link>
+    <Link className="btn wine" to={digital ? briefPath(to, 'digital') : briefPath(to, 'packaging')}>{c.quote} <span aria-hidden="true">→</span></Link>
   </div></section>;
 }

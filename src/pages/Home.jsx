@@ -56,7 +56,7 @@ export default function Home() {
         jsonLd={organizationJsonLd({ content, references })}
       />
 
-      <BoldHero content={content} t={t} lang={lang} scrollTo={scrollTo} />
+      <BoldHero content={content} t={t} lang={lang} />
 
       <BusinessIntro />
       <Industries />

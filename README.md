@@ -79,3 +79,15 @@ The trust section (registration details, founder photo, shipment photographs)
 and the client logo wall render **only** when real values exist — entered under
 *Website content* and *Clients* in the admin panel. Blank keys keep the whole
 block off the page rather than publishing an unverified claim.
+
+## Project brief
+
+The homepage and product/service pages link to the localized `/start` brief.
+Packaging can be described directly or previewed in the existing 3D configurator.
+Both inquiry types use the existing multipart endpoint. Deploy backend support
+for `inquiry_type=digital` first: the legacy API requires a packaging minimum
+acknowledgement for all requests. Packaging continues to show and require that
+acknowledgement. No orders are placed and prices/timing are confirmed separately.
+Use a mocked inquiry endpoint when testing locally to avoid generating real leads.
+
+Run `node --test tests/project-brief.test.mjs` for summary regression tests.

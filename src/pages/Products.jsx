@@ -7,11 +7,13 @@ import { useSiteData } from '../lib/site-data.jsx';
 import { Seo, breadcrumbJsonLd, itemListJsonLd } from '../lib/seo.jsx';
 import { trackProductView } from '../lib/analytics.js';
 import { assetUrl } from '../lib/api.js';
+import { briefCopy, briefPath } from '../lib/project-brief.js';
 import ProductModal from '../components/ProductModal.jsx';
 
 export default function Products() {
   const { t, lang } = useLang();
   const to = useLocalizedPath();
+  const c = briefCopy[lang] || briefCopy.en;
   const { content, categories, products } = useSiteData();
   const [selected, setSelected] = useState(null);
 
@@ -98,6 +100,7 @@ export default function Products() {
               <Link to={`${to('')}#inquiry`} className="btn wine">{t('cats_cta')} <span className="arr">→</span></Link>
             </div>
           </Reveal>
+          <Link to={briefPath(to, 'packaging')} className="btn wine" style={{ marginTop: 24 }}>{c.pack} <span aria-hidden="true">→</span></Link>
         </div>
       </section>
 

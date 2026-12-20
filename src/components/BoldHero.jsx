@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import Reveal from './Reveal.jsx';
+import { briefCopy, briefPath } from '../lib/project-brief.js';
 import { useLocalizedPath } from '../lib/i18n.jsx';
 
-export default function BoldHero({ content, t, lang, scrollTo }) {
+export default function BoldHero({ content, t, lang }) {
   const to = useLocalizedPath();
+  const c = briefCopy[lang] || briefCopy.en;
   const localizedContent = key => content[`${key}_${lang}`] || (lang === 'en' ? content[key] : '');
   const heroTitle = localizedContent('hero_title');
 
@@ -22,10 +24,10 @@ export default function BoldHero({ content, t, lang, scrollTo }) {
             </Reveal>
             <Reveal as="p" className="lead hero-sub" delay="2">{localizedContent('hero_sub') || t('hero_sub')}</Reveal>
             <Reveal className="hero-ctas" delay="3">
-              <a href="#inquiry" className="btn hero-primary" data-magnetic onClick={scrollTo('inquiry')}>
-                {t('hero_cta_start')} <span className="arr">→</span>
-              </a>
-              <Link to={to('products')} className="btn hero-secondary">{t('cats_view_all')}</Link>
+              <Link to={briefPath(to, 'packaging')} className="btn hero-primary" data-magnetic>
+                {c.pack} <span className="arr" aria-hidden="true">→</span>
+              </Link>
+              <Link to={briefPath(to, 'digital')} className="btn hero-secondary">{c.digital}</Link>
             </Reveal>
           </div>
 
