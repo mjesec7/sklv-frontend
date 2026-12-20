@@ -14,6 +14,7 @@ import ProjectBrief from './pages/ProjectBrief.jsx';
 import NotFound from './pages/NotFound.jsx';
 import MotionController from './components/MotionController.jsx';
 import { LANGS, localizedPath } from './lib/routes.js';
+import './styles/sklv-next.css';
 
 /* Every page exists once per language: "/products", "/ru/products", "/uz/products".
    Declaring them explicitly keeps each locale a real, crawlable URL. */
@@ -40,8 +41,8 @@ export default function App() {
   /* Scroll to top on route change; honour #hash section links. */
   useEffect(() => {
     if (location.hash) {
-      const el = document.querySelector(location.hash);
-      if (el) { el.scrollIntoView({ behavior: 'smooth' }); return; }
+      const el = document.getElementById(location.hash.slice(1));
+      if (el) { el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
     }
     window.scrollTo({ top: 0 });
   }, [location.pathname, location.hash]);

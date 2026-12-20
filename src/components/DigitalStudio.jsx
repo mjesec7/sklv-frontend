@@ -19,12 +19,11 @@ const Options = ({ name, label, entries, value, onChange, swatches }) => (
   </fieldset>
 );
 
-export function DigitalStudioFields({ lang, draft, update, field }) {
+export function DigitalStudioFields({ lang, draft, update, field, step = 0 }) {
   const c = getStudioCopy(lang);
   return (
     <div className="studio-fields">
-      <section>
-        <p className="studio-step">{c.direction}</p>
+      {step === 0 && <section>
         <label>
           <span id="studio-goal-label">{c.goal}</span>
           <select value={draft.goal} aria-labelledby="studio-goal-label" onChange={e => update('goal', Number(e.target.value))}>
@@ -33,15 +32,13 @@ export function DigitalStudioFields({ lang, draft, update, field }) {
         </label>
         {field('offer', c.offer, c.offerHint)}
         {field('brand', c.brand, c.brandHint, 80)}
-      </section>
-      <section>
-        <p className="studio-step">{c.style}</p>
+      </section>}
+      {step === 1 && <section>
         <Options name="studio-theme" label={c.theme} entries={c.themes} value={draft.theme} swatches
           onChange={e => update('theme', Number(e.target.value))} />
         <Options name="studio-vibe" label={c.vibe} entries={c.vibes} value={draft.vibe}
           onChange={e => update('vibe', Number(e.target.value))} />
-      </section>
-      <p className="studio-step">{c.scope}</p>
+      </section>}
     </div>
   );
 }
@@ -54,7 +51,7 @@ export function DigitalMockup({ lang, draft, featureOptions }) {
   const theme = themes[draft.theme] || themes[0];
   const selected = (draft.features || []).map(i => featureOptions[i]).filter(Boolean);
   return (
-    <section className="studio-preview" aria-label={c.preview}>
+    <section id="workspace-preview" className="studio-preview" aria-label={c.preview}>
       <header className="studio-preview-heading">
         <div><p className="studio-step">SKLV / DIGITAL STUDIO</p><h2>{c.preview}</h2></div>
         <div className="studio-devices" role="group" aria-label={c.screen}>
@@ -77,7 +74,7 @@ export function DigitalMockup({ lang, draft, featureOptions }) {
             <span className="studio-site-eyebrow">{c.vibes[draft.vibe]}</span>
             <h3>{offer}</h3>
             <p>{c.subtitles[draft.vibe]}</p>
-            <span className="studio-site-cta">{c.contact[draft.goal]} <b aria-hidden="true">↗</b></span>
+            <span className="studio-site-cta">{c.contact[draft.goal]}</span>
           </div>
           <div className="studio-artwork" aria-hidden="true"><i/><i/><i/></div>
         </section>

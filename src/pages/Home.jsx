@@ -1,203 +1,125 @@
-import { Industries, StartingPrices, OrderFAQ, DesignServices } from '../components/BusinessSections.jsx';
-import { useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import Reveal from '../components/Reveal.jsx';
 import InquiryForm from '../components/InquiryForm.jsx';
-import BoldHero, { StudioWhy } from '../components/BoldHero.jsx';
-import Trust from '../components/Trust.jsx';
-import ContactChoice from '../components/ContactChoice.jsx';
-import { useLang, localName, useLocalizedPath } from '../lib/i18n.jsx';
-import { useSiteData } from '../lib/site-data.jsx';
 import { Seo, organizationJsonLd } from '../lib/seo.jsx';
+import { useLang, useLocalizedPath } from '../lib/i18n.jsx';
+import { useSiteData } from '../lib/site-data.jsx';
+import { briefPath } from '../lib/project-brief.js';
 import { resolveContact } from '../lib/contact.js';
-import { assetUrl } from '../lib/api.js';
 
-/*
- * Service order is deliberate. A café owner buying cups should see packaging
- * first and never wonder whether it is a side project: packaging, then the
- * design that makes it, then the production discipline behind it. Web/tech has
- * its own page and is referenced, not competed with, here.
- */
-const SERVICES = [
-  { num: '01', title: 'svc_packaging_title', items: 'svc_packaging_items', img: '/assets/service-packaging.webp', contentKey: 'service_packaging' },
-  { num: '02', title: 'svc_brand_title', items: 'svc_brand_items', img: '/assets/service-brand-design.webp', contentKey: 'service_brand' },
-  /* Sourcing sold as vetting, sampling, colour proofs and QC — the value —
-     rather than as geography, which only advertises the wait. */
-  { num: '03', title: 'svc_production_title', items: 'svc_production_items', img: '/assets/service-sourcing.webp', contentKey: 'service_sourcing' }
-];
+const copy = {
+  en: {
+    eyebrow:'Independent design & production studio', title:['From shelf','to screen.'],
+    intro:'Branded packaging to put your product in people’s hands. Websites and digital tools to help them find, choose and buy it.',
+    pack:'Customize packaging', digital:'Design my website', art:'Product / Packaging / Brand',
+    packTitle:'Packaging made for your product.', packBody:'Cups, boxes, bags and more. Tell us what you sell, how it should look and how many you need.', catalogue:'Explore packaging',
+    digTitle:'Build the brief. See the direction.', digBody:'Choose a business goal, a theme and the features you need. Watch the mockup change before you send us your brief.',
+    browser:['Your brand','Make it easy','to choose you.'], browserButton:'Shop now', samples:'Our two studios',
+    process:'How we work', steps:[['Tell us what you need','Start with a product or a website, then add your goals and preferences.'], ['Review the direction','We check the scope with you and confirm what’s possible.'], ['Get a quote','We confirm pricing and timing before you commit.']],
+    proof:'See the work.', proofBody:'Explore packaging and digital design examples.', portfolio:'View projects',
+    inquiry:'Tell us about your project.', inquiryBody:'Know what you need already? Send the details here. We’ll follow up to confirm price and timing.',
+    telegram:'Chat on Telegram', location:'Tashkent, Uzbekistan',
+    seoTitle:'Custom packaging and digital design studio in Uzbekistan | SKLV',
+    seoDesc:'Customize branded packaging or design a website brief with SKLV, an independent design and production studio in Tashkent.'
+  },
+  ru: {
+    eyebrow:'Независимая студия дизайна и производства', title:['С полки','на экран.'],
+    intro:'Фирменная упаковка, которую берут в руки. Сайты и цифровые инструменты, которые помогают найти, выбрать и купить ваш продукт.',
+    pack:'Настроить упаковку', digital:'Спроектировать сайт', art:'Продукт / Упаковка / Бренд',
+    packTitle:'Упаковка под ваш продукт.', packBody:'Стаканы, коробки, пакеты и не только. Расскажите, что вы продаёте, как должна выглядеть упаковка и какой нужен тираж.', catalogue:'Смотреть каталог',
+    digTitle:'Соберите бриф. Увидьте идею.', digBody:'Выберите цель, тему и нужные функции. Макет будет меняться по ходу работы, ещё до отправки заявки.',
+    browser:['Ваш бренд','Помогите выбрать','именно вас.'], browserButton:'В каталог', samples:'Два направления SKLV',
+    process:'Как мы работаем', steps:[['Расскажите о задаче','Выберите упаковку или сайт и укажите ваши цели и пожелания.'], ['Обсудим идею','Уточним детали и подтвердим, что можно реализовать.'], ['Получите расчёт','Согласуем стоимость и сроки до начала работы.']],
+    proof:'Наши работы.', proofBody:'Посмотрите примеры упаковки и цифрового дизайна.', portfolio:'Смотреть проекты',
+    inquiry:'Расскажите о вашем проекте.', inquiryBody:'Уже знаете, что нужно? Опишите задачу здесь. Мы свяжемся с вами, чтобы уточнить цену и сроки.',
+    telegram:'Написать в Telegram', location:'Ташкент, Узбекистан',
+    seoTitle:'Дизайн упаковки и разработка сайтов в Узбекистане | SKLV',
+    seoDesc:'Настройте фирменную упаковку или соберите бриф на сайт со студией дизайна и производства SKLV в Ташкенте.'
+  },
+  uz: {
+    eyebrow:'Mustaqil dizayn va ishlab chiqarish studiyasi', title:['Tokchadan','ekrangacha.'],
+    intro:'Mahsulotingizni xaridor qo‘liga yetkazadigan brendli qadoq. Uni topish, tanlash va xarid qilishni osonlashtiradigan saytlar va raqamli vositalar.',
+    pack:'Qadoqni sozlash', digital:'Saytimni loyihalash', art:'Mahsulot / Qadoq / Brend',
+    packTitle:'Mahsulotingizga mos qadoq.', packBody:'Stakan, quti, paket va boshqa qadoqlar. Nimani sotishingizni, dizaynni va kerakli miqdorni ayting.', catalogue:'Qadoqlarni ko‘rish',
+    digTitle:'Brif tuzing. G‘oyani ko‘ring.', digBody:'Maqsad, mavzu va kerakli funksiyalarni tanlang. Brifni yuborishdan oldin maket qanday o‘zgarishini ko‘ring.',
+    browser:['Brendingiz','Sizni tanlashni','osonlashtiring.'], browserButton:'Xarid qilish', samples:'Ikki yo‘nalishimiz',
+    process:'Qanday ishlaymiz', steps:[['Vazifani ayting','Qadoq yoki saytni tanlang, maqsad va istaklaringizni yozing.'], ['G‘oyani ko‘rib chiqamiz','Tafsilotlarni birga aniqlaymiz va imkoniyatlarni tekshiramiz.'], ['Narx taklifini oling','Ishni boshlashdan oldin narx va muddatni tasdiqlaymiz.']],
+    proof:'Ishlarimiz.', proofBody:'Qadoqlash va raqamli dizayn namunalarini ko‘ring.', portfolio:'Loyihalarni ko‘rish',
+    inquiry:'Loyihangiz haqida ayting.', inquiryBody:'Nima kerakligini bilasizmi? Tafsilotlarni yozing. Narx va muddatni aniqlash uchun bog‘lanamiz.',
+    telegram:'Telegram orqali yozish', location:'Toshkent, O‘zbekiston',
+    seoTitle:'O‘zbekistonda brendli qadoqlash va raqamli dizayn | SKLV',
+    seoDesc:'Toshkentdagi SKLV studiyasi bilan brendli qadoqni sozlang yoki veb-sayt uchun brif tuzing.'
+  }
+};
 
-const STEPS = [1, 2, 3, 4, 5, 6];
+function MiniWebsite({ text }) {
+  return <div className="next-mini" aria-hidden="true">
+    <div className="next-mini-browser"><i/><i/><i/><span>{text.browser[0]}</span></div>
+    <div className="next-mini-content"><b>{text.browser[1]}<br/>{text.browser[2]}</b><span>{text.browserButton}</span><div /></div>
+    <div className="next-mini-cards"><i/><i/><i/></div>
+  </div>;
+}
 
 export default function Home() {
-  const { t, lang } = useLang();
+  const {lang} = useLang();
   const to = useLocalizedPath();
-  const { content, categories, references } = useSiteData();
-  const formRef = useRef(null);
-
-  const contact = useMemo(() => resolveContact(content), [content]);
-  const scrollTo = id => e => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); };
-  const localizedContent = key => content[`${key}_${lang}`] || (lang === 'en' ? content[key] : '');
-
-  /* The form is always rendered — it is only three fields now, and gating it
-     behind a click would cost the server-rendered markup and no-JS submits.
-     "Prefer a form?" just moves focus to it. */
-  const revealForm = () => {
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    formRef.current?.querySelector('input')?.focus({ preventScroll: true });
-  };
-
-  return (
-    <main className="studio-home">
-      <Seo
-        title={localizedContent('seo_home_title') || content.seo_home_title || t('services_title')}
-        description={localizedContent('seo_home_desc') || content.seo_home_desc}
-        image="/assets/og-default.jpg"
-        lang={lang}
-        jsonLd={organizationJsonLd({ content, references })}
-      />
-
-      <BoldHero lang={lang} />
-      <StudioWhy lang={lang} />
-      <Trust />
-      <Industries />
-
-      {/* ============ SERVICES — packaging leads ============ */}
-      <section className="services section" id="services">
-        <div className="wrap">
-          <Reveal as="p" className="kicker on-dark">{t('services_kicker')}</Reveal>
-          <Reveal as="h2" className="display" style={{ fontSize: 'clamp(38px,5.6vw,76px)' }} delay="1">
-            {t('services_title').split('.')[0]}. <span className="it" style={{ color: 'var(--gold)' }}>{t('services_title').split('.').slice(1).join('.') || ''}</span>
-          </Reveal>
-          <Reveal as="p" className="lead" style={{ marginTop: 22 }} delay="2">{t('services_sub')}</Reveal>
-
-          <div className="svc-grid svc-grid-3">
-            {SERVICES.map((s, i) => (
-              <Reveal as="article" className="svc" key={s.num} delay={String(i % 2)}>
-                <span className="svc-num">{s.num}</span>
-                <h3>{t(s.title)}</h3>
-                <ul>
-                  {t(s.items).split('|').map(item => <li key={item}>{item}</li>)}
-                </ul>
-                <img className="svc-img" src={s.img} alt="" aria-hidden="true" loading="lazy" width="1122" height="1402" />
-              </Reveal>
-            ))}
-          </div>
-
-          {/* Web/tech: acknowledged, subordinated, linked out. */}
-          <Reveal className="svc-aside" delay="2">
-            <div>
-              <h3>{t('svc_web_title')}</h3>
-              <p>{t('svc_web_note')}</p>
-            </div>
-            <Link to={to('services/web')} className="btn ghost-light">
-              {t('svc_web_more')} <span className="arr">→</span>
-            </Link>
-          </Reveal>
-        </div>
-      </section>
-
-      <DesignServices />
-
-      {/* ============ PROCESS ============ */}
-      <section className="section" id="process">
-        <div className="wrap">
-          <div className="process-grid">
-            <div className="process-side">
-              <Reveal as="p" className="kicker">{t('process_kicker')}</Reveal>
-              <Reveal as="h2" className="display" delay="1">{t('process_title')}</Reveal>
-            </div>
-            <div className="steps">
-              {STEPS.map((n, i) => (
-                <Reveal as="div" className="step" key={n} delay={String(i % 2)}>
-                  <span className="step-num">0{n}</span>
-                  <div>
-                    <h3>{t(`step${n}_t`)}</h3>
-                    <p>{t(`step${n}_d`)}</p>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
+  const {content,references} = useSiteData();
+  const contact = resolveContact(content);
+  const c = copy[lang] || copy.en;
+  const pack = briefPath(to,'packaging'), digital = briefPath(to,'digital');
+  return <main className="next-home" id="main-content">
+    <Seo title={c.seoTitle} description={c.seoDesc} image="/assets/og-default.jpg" lang={lang} jsonLd={organizationJsonLd({content,references})}/>
+    <section className="next-stage">
+      <div className="next-wrap next-stage-grid">
+        <div className="next-stage-text">
+          <p className="next-kicker"><span>SKLV</span> {c.eyebrow}</p>
+          <h1>{c.title[0]}<br/><span>{c.title[1]}</span></h1>
+          <p className="next-home-summary">{c.intro}</p>
+          <div className="next-actions">
+            <Link className="next-button" to={pack}>{c.pack}</Link>
+            <Link className="next-button next-button--line" to={digital}>{c.digital}</Link>
           </div>
         </div>
-      </section>
-
-      {/* ============ PRODUCT CATEGORIES ============ */}
-      <section className="section" id="catalogue" style={{ paddingTop: 0 }}>
-        <div className="wrap">
-          <Reveal as="p" className="kicker">{t('cats_kicker')}</Reveal>
-          <Reveal as="h2" className="display" style={{ fontSize: 'clamp(38px,5.6vw,76px)' }} delay="1">{t('cats_title')}</Reveal>
-          <Reveal as="p" className="lead" style={{ marginTop: 20 }} delay="2">{t('cats_sub')}</Reveal>
-
-          <div className="cat-grid">
-            {categories.map((c, i) => (
-              /* Category landing pages, not query strings — each is its own
-                 indexable URL for searches like "коробки для выпечки". */
-              <Reveal as={Link} to={to(`products/${c.slug}`)} className="cat-card" key={c.slug} delay={String(i % 3)}>
-                <figure>
-                  {c.image && <img src={assetUrl(c.image)} alt={localName(c, lang)} loading="lazy" width="400" height="400" />}
-                  <figcaption>
-                    {localName(c, lang)}
-                    <span className="arr">→</span>
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
+        <figure className="next-stage-art">
+          <img src="/assets/service-packaging.webp" alt="" width="1122" height="1402" fetchpriority="high"/>
+          <div className="next-stage-meter" aria-hidden="true"><span>SKLV / 001</span><i/></div>
+          <figcaption><span>{c.art}</span><span>{c.location}</span></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section className="next-offers" aria-label={c.samples}>
+      <div className="next-wrap next-offers-grid">
+        <article className="next-offer next-offer-pack">
+          <div>
+            <p className="next-kicker">01 / {lang === 'en' ? 'Packaging' : lang === 'ru' ? 'Упаковка' : 'Qadoqlash'}</p>
+            <h2>{c.packTitle}</h2><p>{c.packBody}</p>
+            <Link className="next-button next-button--dark" to={to('products')}>{c.catalogue}</Link>
           </div>
-
-          <Reveal className="pricing-note">
-            <p><strong>{t('cats_pricing').split('.')[0]}.</strong> {t('cats_pricing').split('.').slice(1).join('.')}</p>
-            <div className="pricing-note-actions">
-              <Link to={to('pricing')} className="btn ghost">{t('pricing_title')} <span className="arr">→</span></Link>
-              <a href="#inquiry" className="btn wine" onClick={scrollTo('inquiry')}>{t('cats_cta')} <span className="arr">→</span></a>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      <StartingPrices />
-      <OrderFAQ />
-
-      {/* ============ INQUIRY ============ */}
-      <section className="inquiry section" id="inquiry">
-        <div className="wrap">
-          <Reveal as="p" className="kicker on-dark">{t('inq_kicker')}</Reveal>
-          <Reveal as="h2" className="display" style={{ fontSize: 'clamp(38px,5.6vw,76px)', maxWidth: '16ch' }} delay="1">
-            {t('inq_title')}
-          </Reveal>
-          <div className="inq-grid">
-            <div className="inq-side">
-              <p className="lead">{t('inq_sub')}</p>
-              <div className="moq-chip">
-                <strong>{localizedContent('moq_text') || t('moq_line')}</strong>
-                {t('moq_note')}
-              </div>
-              <div className="direct-contact">
-                <p>{t('contact_direct')}</p>
-                <a href={contact.phoneHref}>
-                  <span>{t('contact_phone')}</span>
-                  <strong>{contact.phone}</strong>
-                </a>
-                <a href={contact.telegram} target="_blank" rel="noreferrer">
-                  <span>{t('contact_tg')}</span>
-                  <strong>{contact.telegramLabel}</strong>
-                </a>
-                <a href={contact.instagram} target="_blank" rel="noreferrer">
-                  <span>{t('contact_ig')}</span>
-                  <strong>{contact.instagramLabel}</strong>
-                </a>
-              </div>
-            </div>
-
-            <Reveal delay="1">
-              {/* Telegram first; the form is the second path, not the only one. */}
-              <ContactChoice contact={contact} onFormRequest={revealForm} />
-              <div ref={formRef} className="form-slot">
-                <InquiryForm />
-              </div>
-            </Reveal>
+          <img src="/assets/service-brand-design.webp" alt="" loading="lazy" width="1122" height="1402"/>
+        </article>
+        <article className="next-offer next-offer-digital">
+          <div>
+            <p className="next-kicker">02 / DIGITAL STUDIO</p>
+            <h2>{c.digTitle}</h2><p>{c.digBody}</p>
+            <Link className="next-button next-button--lime" to={digital}>{c.digital}</Link>
           </div>
-        </div>
-      </section>
-    </main>
-  );
+          <MiniWebsite text={c}/>
+        </article>
+      </div>
+    </section>
+    <section className="next-process" id="process">
+      <div className="next-wrap"><h2>{c.process}</h2>
+        <ol>{c.steps.map(([title,body],i)=><li key={title}><span>0{i+1}</span><h3>{title}</h3><p>{body}</p></li>)}</ol>
+      </div>
+    </section>
+    <section className="next-proof">
+      <div className="next-wrap next-proof-grid"><div><h2>{c.proof}</h2><p>{c.proofBody}</p></div><Link className="next-button next-button--lime" to={to('work')}>{c.portfolio}</Link></div>
+    </section>
+    <section className="next-home-inquiry" id="inquiry">
+      <div className="next-wrap next-inquiry-grid">
+        <div><h2>{c.inquiry}</h2><p>{c.inquiryBody}</p>
+        <a className="next-button next-button--line" href={contact.telegram} target="_blank" rel="noreferrer">{c.telegram}</a></div>
+        <InquiryForm/>
+      </div>
+    </section>
+  </main>;
 }
