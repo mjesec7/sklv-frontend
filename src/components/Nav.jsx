@@ -25,6 +25,15 @@ export default function Nav() {
   useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; }, [open]);
 
   const home = to('');
+  const studioHome = location.pathname === home || location.pathname === `${home}/`;
+  const digitalLabel = { en: 'Web & digital', ru: 'Сайты и digital', uz: 'Saytlar va digital' }[lang] || 'Web & digital';
+  const menuLabels = { en: ['Open navigation','Close navigation'], ru: ['Открыть меню','Закрыть меню'], uz: ['Menyuni ochish','Menyuni yopish'] }[lang] || ['Open navigation','Close navigation'];
+  useEffect(() => {
+    if (!open) return;
+    const escape = e => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [open]);
   const goSection = id => e => {
     e.preventDefault();
     setOpen(false);
@@ -46,17 +55,17 @@ export default function Nav() {
   const links = (
     <>
       <Link to={to('products')}>{t('nav_products')}</Link>
+      <Link to={to('services/web')}>{digitalLabel}</Link>
       <Link to={to('configurator')}>{configuratorLabel}</Link>
       <Link to={to('work')}>{t('nav_work')}</Link>
       <Link to={to('pricing')}>{t('pricing_nav')}</Link>
-      <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}</a>
       <a href={`${home}#inquiry`} onClick={goSection('inquiry')}>{t('nav_contact')}</a>
     </>
   );
 
   return (
     <>
-      <header className={`nav ${scrolled ? 'scrolled' : ''}`}>
+      <header className={`nav ${scrolled ? 'scrolled' : ''} ${studioHome ? 'studio-nav' : ''}`}>
         <Link to={home} className="nav-logo" aria-label="SKLV — home">SKL<em>V</em></Link>
         <nav className="nav-links" aria-label="Primary">
           {links}
@@ -65,7 +74,8 @@ export default function Nav() {
         </nav>
         <button
           className={`nav-burger ${open ? 'open' : ''}`}
-          aria-label={open ? 'Close navigation' : 'Open navigation'}
+          aria-label={menuLabels[open ? 1 : 0]}
+          aria-controls="main-mobile-menu"
           aria-expanded={open}
           onClick={() => setOpen(v => !v)}
         >
@@ -73,13 +83,14 @@ export default function Nav() {
         </button>
       </header>
 
-      <div className={`drawer ${open ? 'open' : ''}`}>
+      <div id="main-mobile-menu" className={`drawer ${open ? 'open' : ''}`} aria-hidden={!open} inert={open ? undefined : ''}>
         <Link to={to('products')}>{t('nav_products')}<small>01</small></Link>
-        <Link to={to('configurator')}>{configuratorLabel}<small>02</small></Link>
-        <Link to={to('work')}>{t('nav_work')}<small>03</small></Link>
-        <Link to={to('pricing')}>{t('pricing_nav')}<small>04</small></Link>
-        <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}<small>05</small></a>
-        <a href={`${home}#inquiry`} onClick={goSection('inquiry')}>{t('nav_contact')}<small>06</small></a>
+        <Link to={to('services/web')}>{digitalLabel}<small>02</small></Link>
+        <Link to={to('configurator')}>{configuratorLabel}<small>03</small></Link>
+        <Link to={to('work')}>{t('nav_work')}<small>04</small></Link>
+        <Link to={to('pricing')}>{t('pricing_nav')}<small>05</small></Link>
+        <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}<small>06</small></a>
+        <a href={`${home}#inquiry`} onClick={goSection('inquiry')}>{t('nav_contact')}<small>07</small></a>
         <Link to={briefPath(to, 'packaging')} className="btn wine">{c.project}</Link>
         {langSwitch({ alignSelf: 'flex-start', marginTop: 18 })}
       </div>

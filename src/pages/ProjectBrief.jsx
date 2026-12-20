@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import InquiryForm from '../components/InquiryForm.jsx';
+import { DigitalMockup, DigitalStudioFields } from '../components/DigitalStudio.jsx';
+import { getStudioCopy } from '../lib/digital-studio.js';
 import { useLang, useLocalizedPath } from '../lib/i18n.jsx';
 import { useSiteData } from '../lib/site-data.jsx';
 import { resolveContact } from '../lib/contact.js';
@@ -19,7 +21,8 @@ export default function ProjectBrief() {
   const { search } = useLocation();
   const kind = new URLSearchParams(search).get('service') === 'digital' ? 'digital' : 'packaging';
   const digital = kind === 'digital';
-  const [drafts, setDrafts] = useState({ packaging: {}, digital: {} });
+  const studio = getStudioCopy(lang);
+  const [drafts, setDrafts] = useState({ packaging: {}, digital: { goal: 0, theme: 0, vibe: 0 } });
   const [applied, setApplied] = useState({});
   const quote = useRef(null);
   const pendingFocus = useRef(false);
@@ -50,12 +53,12 @@ export default function ProjectBrief() {
 
   return (
     <main className="brief-page">
-      <Seo title={`${c.project} | SKLV`} description={c.intro} lang={lang} />
+      <Seo title={`${digital ? studio.title : c.project} | SKLV`} description={digital ? studio.intro : c.intro} lang={lang} />
       <section className="page-hero">
         <div className="wrap">
           <p className="kicker">{c.section}</p>
-          <h1 className="display">{c.heading}</h1>
-          <p className="lead">{c.intro}</p>
+          <h1 className="display">{digital ? studio.title : c.heading}</h1>
+          <p className="lead">{digital ? studio.intro : c.intro}</p>
           <div className="brief-choices">
             {[['packaging', c.pack, c.packDesc], ['digital', c.digital, c.digitalDesc]].map(([value, label, description]) =>
               <Link className="brief-choice" key={value} to={briefPath(to, value)} aria-current={value === kind ? 'page' : undefined}>
@@ -67,7 +70,7 @@ export default function ProjectBrief() {
         </div>
       </section>
 
-      <section className="wrap brief-layout">
+      <section className={`wrap brief-layout${digital ? " brief-layout-digital" : ""}`}>
         <div className="brief-controls">
           {!digital && <div className="brief-studio">
             <p>{c.studioNote}</p>
@@ -83,6 +86,7 @@ export default function ProjectBrief() {
               </select>
             </label>
             {digital ? <>
+              <DigitalStudioFields lang={lang} draft={draft} update={update} field={field} />
               <fieldset>
                 <legend>{c.features}</legend>
                 <div className="brief-features">
@@ -119,6 +123,8 @@ export default function ProjectBrief() {
           </form>
         </div>
 
+        <div className="brief-right">
+        {digital && <DigitalMockup lang={lang} draft={draft} featureOptions={c.featureOptions} />}
         <aside className="brief-preview" aria-label={c.finish}>
           <p className="kicker on-dark">SKLV</p>
           <h2 ref={quote} tabIndex={-1}>{c.finish}</h2>
@@ -132,6 +138,7 @@ export default function ProjectBrief() {
             <a className="brief-telegram" href={contact.telegram} target="_blank" rel="noreferrer">{t('contact_tg_btn')} ↗</a>
           </>}
         </aside>
+        </div>
       </section>
     </main>
   );

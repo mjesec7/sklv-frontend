@@ -1,9 +1,9 @@
-import { BusinessIntro, Industries, StartingPrices, OrderFAQ, DesignServices } from '../components/BusinessSections.jsx';
+import { Industries, StartingPrices, OrderFAQ, DesignServices } from '../components/BusinessSections.jsx';
 import { useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Reveal from '../components/Reveal.jsx';
 import InquiryForm from '../components/InquiryForm.jsx';
-import BoldHero from '../components/BoldHero.jsx';
+import BoldHero, { StudioWhy } from '../components/BoldHero.jsx';
 import Trust from '../components/Trust.jsx';
 import ContactChoice from '../components/ContactChoice.jsx';
 import { useLang, localName, useLocalizedPath } from '../lib/i18n.jsx';
@@ -47,7 +47,7 @@ export default function Home() {
   };
 
   return (
-    <main>
+    <main className="studio-home">
       <Seo
         title={localizedContent('seo_home_title') || content.seo_home_title || t('services_title')}
         description={localizedContent('seo_home_desc') || content.seo_home_desc}
@@ -56,9 +56,9 @@ export default function Home() {
         jsonLd={organizationJsonLd({ content, references })}
       />
 
-      <BoldHero content={content} t={t} lang={lang} />
-
-      <BusinessIntro />
+      <BoldHero lang={lang} />
+      <StudioWhy lang={lang} />
+      <Trust />
       <Industries />
 
       {/* ============ SERVICES — packaging leads ============ */}
@@ -120,9 +120,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* ============ TRUST ============ */}
-      <Trust />
 
       {/* ============ PRODUCT CATEGORIES ============ */}
       <section className="section" id="catalogue" style={{ paddingTop: 0 }}>

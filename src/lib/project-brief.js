@@ -1,3 +1,5 @@
+import { digitalDirection } from './digital-studio.js';
+
 export const briefCopy = {
   en: {
     project: 'Start a project', pack: 'Customize packaging', digital: 'Build a digital project',
@@ -86,7 +88,7 @@ export function formatProjectBrief(lang, kind, details = {}) {
   return [
     digital ? c.digital : c.pack,
     row(c.type, (digital ? c.digitalTypes : c.packTypes)[details.type]),
-    ...(digital ? [row(c.features, features.join(', ')), row(c.existing, details.existing), row(c.budget, details.budget)] : [
+    ...(digital ? [...digitalDirection(lang, details), row(c.features, features.join(', ')), row(c.existing, details.existing), row(c.budget, details.budget)] : [
       row(c.material, c.materials[details.material]), row(c.size, details.size), row(c.quantity, details.quantity), row(c.print, details.print)
     ]),
     row(c.general, details.notes)
