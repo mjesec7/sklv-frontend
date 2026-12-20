@@ -15,6 +15,7 @@ import NotFound from './pages/NotFound.jsx';
 import MotionController from './components/MotionController.jsx';
 import { LANGS, localizedPath } from './lib/routes.js';
 import './styles/sklv-next.css';
+import './styles/sklv-light.css';
 
 /* Every page exists once per language: "/products", "/ru/products", "/uz/products".
    Declaring them explicitly keeps each locale a real, crawlable URL. */
