@@ -1,106 +1,60 @@
 import { Link } from 'react-router-dom';
-import { briefPath } from '../lib/project-brief.js';
+import Reveal from './Reveal.jsx';
 import { useLocalizedPath } from '../lib/i18n.jsx';
-import '../styles/studio-home.css';
 
-const copy = {
-  en: {
-    label: 'SKLV / DESIGN & PRODUCTION STUDIO', local: 'TASHKENT, UZBEKISTAN',
-    line1: 'Made to be', line2: 'noticed.',
-    intro: 'Branded packaging people pick up. Websites and digital tools that help them take the next step.',
-    packTag: '01 / PHYSICAL', webTag: '02 / DIGITAL',
-    pack: 'Packaging', web: 'Websites & digital',
-    packText: 'Cups, boxes and bags built around your product and brand.',
-    webText: 'Choose the look, goals and features for the website your business needs.',
-    packCta: 'Customize packaging', webCta: 'Design my website',
-    catalog: 'Browse products', work: 'See our work', why: 'One studio. Two ways to build your brand.',
-    whyText: 'Bring an idea, a logo, or an existing product. We’ll help turn it into a brief, then confirm what we can make, how long it takes and what it costs.',
-  },
-  ru: {
-    label: 'SKLV / СТУДИЯ ДИЗАЙНА И ПРОИЗВОДСТВА', local: 'ТАШКЕНТ, УЗБЕКИСТАН',
-    line1: 'Ваш бренд', line2: 'заметят.',
-    intro: 'Фирменная упаковка, которую хочется взять в руки. Сайты и цифровые решения, которые помогают клиентам сделать следующий шаг.',
-    packTag: '01 / УПАКОВКА', webTag: '02 / DIGITAL',
-    pack: 'Упаковка', web: 'Сайты и digital',
-    packText: 'Стаканы, коробки и пакеты под ваш продукт и фирменный стиль.',
-    webText: 'Выберите стиль, задачи и функции сайта для вашего бизнеса.',
-    packCta: 'Настроить упаковку', webCta: 'Собрать свой сайт',
-    catalog: 'Смотреть каталог', work: 'Наши работы', why: 'Одна студия. Два способа развивать ваш бренд.',
-    whyText: 'Начнём с идеи, логотипа или готового продукта. Поможем составить бриф и уточним, что можно сделать, сколько это займёт и во сколько обойдётся.',
-  },
-  uz: {
-    label: 'SKLV / DIZAYN VA ISHLAB CHIQARISH STUDIYASI', local: 'TOSHKENT, O‘ZBEKISTON',
-    line1: 'Brendingiz', line2: 'ko‘zga tashlansin.',
-    intro: 'Qo‘lga olishni istaydigan brend qadoqlari. Mijozga keyingi qadamni osonlashtiradigan sayt va raqamli yechimlar.',
-    packTag: '01 / QADOQLASH', webTag: '02 / RAQAMLI',
-    pack: 'Qadoqlash', web: 'Saytlar va raqamli xizmatlar',
-    packText: 'Mahsulotingiz va brendingizga mos stakan, quti va paketlar.',
-    webText: 'Biznesingizga kerakli sayt uslubi, maqsadi va funksiyalarini tanlang.',
-    packCta: 'Qadoqni moslashtirish', webCta: 'Saytimni sozlash',
-    catalog: 'Katalogni ko‘rish', work: 'Ishlarimizni ko‘rish', why: 'Bir studiya. Brendni rivojlantirishning ikki yo‘li.',
-    whyText: 'G‘oya, logotip yoki tayyor mahsulotdan boshlaymiz. Talablarni birga aniqlab, imkoniyat, muddat va narxni aytamiz.',
-  }
-};
-
-
-function DigitalArt() {
-  return <div className="studio-screen" aria-hidden="true">
-    <div className="studio-screen-top"><i /><i /><i /><span /></div>
-    <div className="studio-screen-body">
-      <strong><b>SKL</b><i>V.</i></strong>
-      <div className="studio-screen-grid"><span /><span /><span /><span /></div>
-    </div>
-    <div className="studio-screen-phone"><div /><div /><div /></div>
-  </div>;
-}
-
-export function StudioWhy({ lang }) {
-  const c = copy[lang] || copy.en;
+export default function BoldHero({ content, t, lang, scrollTo }) {
   const to = useLocalizedPath();
-  return <section className="studio-why" aria-labelledby="studio-why-heading">
-    <div className="wrap studio-why-inner">
-      <p className="studio-why-mark" aria-hidden="true">S<span>.</span></p>
-      <div><h2 id="studio-why-heading">{c.why}</h2><p>{c.whyText}</p></div>
-      <Link to={to('work')}>{c.work} </Link>
-    </div>
-  </section>;
-}
+  const localizedContent = key => content[`${key}_${lang}`] || (lang === 'en' ? content[key] : '');
+  const heroTitle = localizedContent('hero_title');
 
-export default function BoldHero({ lang }) {
-  const to = useLocalizedPath();
-  const c = copy[lang] || copy.en;
   return (
-    <section className="studio-hero" aria-labelledby="studio-headline">
-      <div className="wrap studio-wrap">
-        <div className="studio-kickers">
-          <span><i aria-hidden="true" />{c.label}</span>
-          <span>{c.local}</span>
+    <section className="hero hero-v2" id="top">
+      <div className="hero-shell">
+        <div className="hero-orb orb-one" aria-hidden="true" />
+        <div className="hero-orb orb-two" aria-hidden="true" />
+        <div className="hero-layout">
+          <div className="hero-copy">
+            <Reveal as="p" className="kicker on-dark">{localizedContent('hero_kicker') || t('hero_kicker')}</Reveal>
+            <Reveal as="h1" className="display hero-title" delay="1">
+              {heroTitle
+                ? <>{heroTitle.split(' ').slice(0, -2).join(' ')} <span>{heroTitle.split(' ').slice(-2).join(' ')}</span></>
+                : <>{t('hero_title_1')} <span>{t('hero_title_2')}</span></>}
+            </Reveal>
+            <Reveal as="p" className="lead hero-sub" delay="2">{localizedContent('hero_sub') || t('hero_sub')}</Reveal>
+            <Reveal className="hero-ctas" delay="3">
+              <a href="#inquiry" className="btn hero-primary" data-magnetic onClick={scrollTo('inquiry')}>
+                {t('hero_cta_start')} <span className="arr">→</span>
+              </a>
+              <Link to={to('products')} className="btn hero-secondary">{t('cats_view_all')}</Link>
+            </Reveal>
+          </div>
+
+          <div className="hero-stage" aria-label="SKLV branded packaging collection">
+            <Link to={to('products')} className="hero-stage-card hero-stage-main">
+              <span>FULL BRAND SYSTEM</span>
+              {/* React 18 forwards this attribute only in lowercase form. */}
+              <img src="/assets/cafe-togo.webp" alt="Branded café packaging system" width="700" height="700" fetchpriority="high" />
+            </Link>
+            <Link to={to('products/hotel-amenities')} className="hero-stage-card hero-stage-small stage-hotel">
+              <span>HOTEL / 01</span>
+              <img src="/assets/amenities-bottles.webp" alt="Branded hotel amenities" width="360" height="360" />
+            </Link>
+            <Link to={to('products/retail-packaging')} className="hero-stage-card hero-stage-small stage-retail">
+              <span>RETAIL / 02</span>
+              <img src="/assets/hero-bags.webp" alt="Luxury retail packaging" width="360" height="360" />
+            </Link>
+            <div className="hero-burst" aria-hidden="true">IDEA<br />TO<br />OBJECT</div>
+          </div>
         </div>
-        <div className="studio-intro">
-          <h1 id="studio-headline">{c.line1}<br /><em>{c.line2}</em></h1>
-          <div className="studio-intro-side"><p>{c.intro}</p><Link to={to('work')}>{c.work} </Link></div>
-        </div>
-        <div className="studio-offers">
-          <article className="studio-offer studio-pack">
-            <div className="studio-pack-image" aria-hidden="true"><img src="/assets/service-packaging.webp" alt="" width="1122" height="1402" fetchpriority="high" /></div>
-            <div className="studio-offer-content">
-              <p className="studio-offer-tag">{c.packTag}</p>
-              <h2>{c.pack}</h2>
-              <p>{c.packText}</p>
-              <Link className="studio-offer-link" to={briefPath(to, 'packaging')}>{c.packCta} </Link>
-            </div>
-          </article>
-          <article className="studio-offer studio-digital">
-            <DigitalArt />
-            <div className="studio-offer-content">
-              <p className="studio-offer-tag">{c.webTag}</p>
-              <h2>{c.web}</h2>
-              <p>{c.webText}</p>
-              <Link className="studio-offer-link" to={briefPath(to, 'digital')}>{c.webCta} </Link>
-            </div>
-          </article>
-        </div>
+
+        <Reveal className="hero-meta" delay="3">
+          <div><strong>360°</strong><span>design → delivery</span></div>
+          <div><strong>10 000+</strong><span>MOQ per run</span></div>
+          <div><strong>UZ ⇄ CN</strong><span>own sourcing line</span></div>
+          <div className="hero-meta-note"><span>Branding / packaging / tech / sourcing</span></div>
+        </Reveal>
       </div>
+
     </section>
   );
 }

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../lib/i18n.jsx';
 import { submitInquiry } from '../lib/api.js';
 import { trackLead } from '../lib/analytics.js';
-import { briefCopy } from '../lib/project-brief.js';
 
 const BUSINESS_KEYS = ['biz_cafe', 'biz_restaurant', 'biz_hotel', 'biz_bakery', 'biz_retail', 'biz_franchise', 'biz_beauty', 'biz_other'];
 
@@ -13,14 +12,11 @@ const BUSINESS_KEYS = ['biz_cafe', 'biz_restaurant', 'biz_hotel', 'biz_bakery', 
  * way of it. It stays available behind a disclosure for people who already
  * have a spec or artwork ready.
  *
- * MOQ applies only to packaging and legacy inquiries. Digital projects use the
- * same endpoint without a packaging minimum.
+ * The MOQ checkbox stays required: it qualifies the lead and saves the DMs
+ * that start with someone wanting 200 cups.
  */
-export default function InquiryForm({ inquiryType, configuredBrief, quoteContact, blockSubmit = false } = {}) {
-  const { t, lang } = useLang();
-  const c = briefCopy[lang] || briefCopy.en;
-  const digital = inquiryType === 'digital';
-  const [copyStatus, setCopyStatus] = useState('');
+export default function InquiryForm() {
+  const { t } = useLang();
   const [files, setFiles] = useState([]);
   const [state, setState] = useState('idle'); // idle | sending | done
   const [error, setError] = useState('');
@@ -30,13 +26,6 @@ export default function InquiryForm({ inquiryType, configuredBrief, quoteContact
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    if (configuredBrief) {
-      const form = formRef.current;
-      if (!form) return;
-      form.elements.namedItem('message').value = configuredBrief.brief;
-      form.elements.namedItem('quantity').value = configuredBrief.quantity || '';
-      return;
-    }
     try {
       const raw = localStorage.getItem('sklv-configurator-brief');
       if (!raw || !formRef.current) return;
@@ -47,19 +36,7 @@ export default function InquiryForm({ inquiryType, configuredBrief, quoteContact
       if (quantity && payload.quantity) quantity.value = payload.quantity;
       if (payload.quantity) setExpanded(true);
     } catch { /* malformed or unavailable storage */ }
-  }, [configuredBrief]);
-
-  const copyBrief = async () => {
-    const message = formRef.current?.elements.namedItem('message');
-    try {
-      await navigator.clipboard.writeText(message?.value || '');
-      setCopyStatus(c.copied);
-    } catch {
-      message?.focus();
-      message?.select();
-      setCopyStatus(c.copyError);
-    }
-  };
+  }, []);
 
   const addFiles = list => setFiles(prev => [...prev, ...Array.from(list)].slice(0, 8));
   const removeFile = i => setFiles(prev => prev.filter((_, idx) => idx !== i));
@@ -75,9 +52,7 @@ export default function InquiryForm({ inquiryType, configuredBrief, quoteContact
 
   const onSubmit = async e => {
     e.preventDefault();
-    if (blockSubmit || state === 'sending') return;
     setError('');
-    setCopyStatus('');
     const form = formRef.current;
     const fd = new FormData(form);
 
@@ -85,7 +60,7 @@ export default function InquiryForm({ inquiryType, configuredBrief, quoteContact
     const reach = String(fd.get('contact') || '').trim();
     const need = String(fd.get('message') || '').trim();
     if (!name || !reach || !need) { setError(t('f_required_short')); return; }
-    if (!digital && !fd.get('moq_ack')) { setError(t('f_moq_required')); return; }
+    if (!fd.get('moq_ack')) { setError(t('f_moq_required')); return; }
 
     /* Route the single contact field into whichever column it actually is, so a
        Telegram handle lands in `social` rather than being stuffed into `phone`. */
@@ -94,19 +69,15 @@ export default function InquiryForm({ inquiryType, configuredBrief, quoteContact
     for (const [key, value] of Object.entries(routed)) {
       if (!String(fd.get(key) || '').trim()) fd.set(key, value);
     }
-    if (digital) fd.set('inquiry_type', 'digital');
-    else fd.set('moq_ack', '1');
-    if (configuredBrief?.category) fd.set('product_category', configuredBrief.category);
+    fd.set('moq_ack', '1');
     fd.delete('files');
     files.forEach(f => fd.append('files', f, f.name));
 
     setState('sending');
     try {
       await submitInquiry(fd);
-      trackLead(inquiryType || String(fd.get('business_type') || ''));
-      if (!configuredBrief) {
-        try { localStorage.removeItem('sklv-configurator-brief'); } catch { /* private browsing */ }
-      }
+      trackLead(String(fd.get('business_type') || ''));
+      try { localStorage.removeItem('sklv-configurator-brief'); } catch { /* private browsing */ }
       setState('done');
       form.reset();
       setFiles([]);
@@ -134,8 +105,8 @@ export default function InquiryForm({ inquiryType, configuredBrief, quoteContact
   return (
     <form ref={formRef} className="form form-short" onSubmit={onSubmit} noValidate>
       <div className="form-head">
-        <strong>{configuredBrief ? (digital ? c.digitalFormTitle : c.packFormTitle) : t('form_short_title')}</strong>
-        <span>{configuredBrief ? c.formHint : t('form_short_sub')}</span>
+        <strong>{t('form_short_title')}</strong>
+        <span>{t('form_short_sub')}</span>
       </div>
 
       <div className="field full">
@@ -158,7 +129,6 @@ export default function InquiryForm({ inquiryType, configuredBrief, quoteContact
         <label htmlFor="inq-message">{t('f_need')} <span className="req">*</span></label>
         <textarea
           id="inq-message" name="message" rows={3} maxLength={5000} required
-          defaultValue={configuredBrief?.brief}
           placeholder={t('f_need_hint')}
         />
       </div>
@@ -191,7 +161,7 @@ export default function InquiryForm({ inquiryType, configuredBrief, quoteContact
           </div>
           <div className="field">
             <label htmlFor="inq-qty">{t('f_quantity')}</label>
-            <input id="inq-qty" name="quantity" placeholder="10 000+" maxLength={120} defaultValue={configuredBrief?.quantity || ''} />
+            <input id="inq-qty" name="quantity" placeholder="10 000+" maxLength={120} />
           </div>
           <div className="field">
             <label htmlFor="inq-deadline">{t('f_deadline')}</label>
@@ -226,21 +196,15 @@ export default function InquiryForm({ inquiryType, configuredBrief, quoteContact
         </div>
       </div>
 
-      {!digital && <label className="checkbox-row">
+      <label className="checkbox-row">
         <input type="checkbox" name="moq_ack" value="1" />
         <span>{t('f_moq_ack')}</span>
-      </label>}
+      </label>
 
       {error && <p className="form-error" role="alert">{error}</p>}
-      {error && quoteContact && <div className="brief-recovery">
-        <p>{c.fallback}</p>
-        <button type="button" className="btn on-dark" onClick={copyBrief}>{c.copy}</button>
-        <a href={quoteContact.telegram} target="_blank" rel="noreferrer">{t('contact_tg_btn')} ↗</a>
-        <span role="status">{copyStatus}</span>
-      </div>}
 
       <div className="form-actions">
-        <button type="submit" className="btn on-dark" disabled={state === 'sending' || blockSubmit}>
+        <button type="submit" className="btn on-dark" disabled={state === 'sending'}>
           {state === 'sending' ? t('f_sending') : t('f_submit')} <span className="arr">→</span>
         </button>
       </div>

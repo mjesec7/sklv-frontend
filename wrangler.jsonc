@@ -1,5 +1,4 @@
 {
-  // Production builds follow main through the Cloudflare Workers GitHub connection.
   // Production deploy trigger: main branch is the Cloudflare production source.
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "sklv-frontend",

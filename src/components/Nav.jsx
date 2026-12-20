@@ -1,47 +1,86 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLang, useLocalizedPath } from '../lib/i18n.jsx';
-import { briefPath } from '../lib/project-brief.js';
 import { LANGS } from '../lib/routes.js';
 
-const words = {
-  en: {pack:'Packaging',digital:'Digital',work:'Work',pricing:'Pricing',contact:'Contact',start:'Start a project',menu:'Menu',close:'Close menu',language:'Language',primary:'Main navigation',skip:'Skip to content',studio:'Design & production'},
-  ru: {pack:'Упаковка',digital:'Сайты и digital',work:'Работы',pricing:'Цены',contact:'Контакты',start:'Начать проект',menu:'Меню',close:'Закрыть меню',language:'Язык',primary:'Основная навигация',skip:'К содержанию',studio:'Дизайн и производство'},
-  uz: {pack:'Qadoqlash',digital:'Raqamli xizmatlar',work:'Ishlarimiz',pricing:'Narxlar',contact:'Bog‘lanish',start:'Loyihani boshlash',menu:'Menyu',close:'Menyuni yopish',language:'Til',primary:'Asosiy menyu',skip:'Mazmunga o‘tish',studio:'Dizayn va ishlab chiqarish'}
-};
-export default function Nav(){
-  const {lang,setLang}=useLang(), to=useLocalizedPath(), location=useLocation();
-  const [open,setOpen]=useState(false);
-  const toggle=useRef(null);
-  const c=words[lang]||words.en;
-  useEffect(()=>{setOpen(false);},[location.pathname,location.search,location.hash]);
-  useEffect(()=>{
-    if (!open) return;
-    const handle=e=>{if(e.key==='Escape'){setOpen(false);toggle.current?.focus();}};
-    document.addEventListener('keydown',handle);
-    return ()=>document.removeEventListener('keydown',handle);
-  },[open]);
-  const links=[['products',c.pack],['services/web',c.digital],['work',c.work],['pricing',c.pricing]];
-  const language=()=> <div className="next-lang" role="group" aria-label={c.language}>
-    {LANGS.map(l=><button type="button" key={l} lang={l} aria-pressed={l===lang} onClick={()=>{setLang(l);setOpen(false);}}>{l.toUpperCase()}</button>)}
-  </div>;
-  const menu=()=> <>
-    {links.map(([path,label])=><NavLink key={path} to={to(path)} onClick={()=>setOpen(false)}>{label}</NavLink>)}
-    <Link to={to('')+'#inquiry'} onClick={()=>setOpen(false)}>{c.contact}</Link>
-  </>;
-  return <header className="next-header">
-    <a className="next-skip" href="#main-content" onClick={event=>{
-      const main=document.querySelector('main');
-      if(main){event.preventDefault();if(!main.hasAttribute('tabindex'))main.setAttribute('tabindex','-1');main.focus();main.scrollIntoView();}
-    }}>{c.skip}</a>
-    <div className="next-wrap next-head-row">
-      <Link to={to('')} className="next-wordmark" aria-label="SKLV" onClick={()=>setOpen(false)}>SKLV<span>.</span></Link>
-      <nav className="next-desktop-nav" aria-label={c.primary}>{menu()}</nav>
-      <div className="next-head-actions">{language()}<Link to={briefPath(to,'packaging')} className="next-button">{c.start}</Link></div>
-      <button ref={toggle} type="button" className="next-mobile-toggle" aria-expanded={open} aria-label={open?c.close:c.menu} aria-controls="next-mobile-nav" onClick={()=>setOpen(v=>!v)}>{open?c.close:c.menu}<span aria-hidden="true">{open?'−':'+'}</span></button>
+export default function Nav() {
+  const { t, lang, setLang } = useLang();
+  const to = useLocalizedPath();
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const configuratorLabel = { en: 'Configurator', ru: 'Конфигуратор', uz: 'Konfigurator' }[lang] || 'Configurator';
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => { setOpen(false); }, [location]);
+  useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; }, [open]);
+
+  const home = to('');
+  const goSection = id => e => {
+    e.preventDefault();
+    setOpen(false);
+    if (location.pathname !== home) navigate(`${home}#${id}`);
+    else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const langSwitch = extraStyle => (
+    <div className="lang-switch" style={extraStyle} role="group" aria-label="Language">
+      {LANGS.map(l => (
+        <button key={l} className={lang === l ? 'active' : ''} onClick={() => setLang(l)} lang={l}>
+          {l.toUpperCase()}
+        </button>
+      ))}
     </div>
-    <nav id="next-mobile-nav" className="next-mobile-nav" hidden={!open} aria-label={c.primary}>
-      <div className="next-wrap">{menu()}<Link to={briefPath(to,'packaging')} className="next-button" onClick={()=>setOpen(false)}>{c.start}</Link>{language()}</div>
-    </nav>
-  </header>;
+  );
+
+  /* Packaging leads. Products first, then proof, then price. */
+  const links = (
+    <>
+      <Link to={to('products')}>{t('nav_products')}</Link>
+      <Link to={to('configurator')}>{configuratorLabel}</Link>
+      <Link to={to('work')}>{t('nav_work')}</Link>
+      <Link to={to('pricing')}>{t('pricing_nav')}</Link>
+      <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}</a>
+      <a href={`${home}#inquiry`} onClick={goSection('inquiry')}>{t('nav_contact')}</a>
+    </>
+  );
+
+  return (
+    <>
+      <header className={`nav ${scrolled ? 'scrolled' : ''}`}>
+        <Link to={home} className="nav-logo" aria-label="SKLV — home">SKL<em>V</em></Link>
+        <nav className="nav-links" aria-label="Primary">
+          {links}
+          <a href={`${home}#inquiry`} onClick={goSection('inquiry')} className="nav-cta">{t('nav_start')}</a>
+          {langSwitch()}
+        </nav>
+        <button
+          className={`nav-burger ${open ? 'open' : ''}`}
+          aria-label={open ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={open}
+          onClick={() => setOpen(v => !v)}
+        >
+          <span /><span /><span />
+        </button>
+      </header>
+
+      <div className={`drawer ${open ? 'open' : ''}`}>
+        <Link to={to('products')}>{t('nav_products')}<small>01</small></Link>
+        <Link to={to('configurator')}>{configuratorLabel}<small>02</small></Link>
+        <Link to={to('work')}>{t('nav_work')}<small>03</small></Link>
+        <Link to={to('pricing')}>{t('pricing_nav')}<small>04</small></Link>
+        <a href={`${home}#process`} onClick={goSection('process')}>{t('nav_process')}<small>05</small></a>
+        <a href={`${home}#inquiry`} onClick={goSection('inquiry')}>{t('nav_contact')}<small>06</small></a>
+        <a href={`${home}#inquiry`} onClick={goSection('inquiry')} className="btn wine">{t('nav_start')}</a>
+        {langSwitch({ alignSelf: 'flex-start', marginTop: 18 })}
+      </div>
+    </>
+  );
 }

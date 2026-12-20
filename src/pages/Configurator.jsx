@@ -16,13 +16,6 @@ import DielinePreview from '../configurator/DielinePreview.jsx';
 import { mountPackagingScene } from '../configurator/scene.js';
 import { cupDiameters, thicknessLimits, resolveCupSize } from '../configurator/cup-dimensions.js';
 import '../styles/configurator.css';
-import '../styles/configurator-next.css';
-
-const STUDIO = {
-  en: { catalogue: 'Packaging catalogue', brief: 'Start with a written brief', specimen: 'Current specimen', visual: 'Concept workspace', controls: 'Product specification' },
-  ru: { catalogue: 'Каталог упаковки', brief: 'Описать задачу', specimen: 'Выбранный образец', visual: 'Конструктор упаковки', controls: 'Параметры изделия' },
-  uz: { catalogue: 'Qadoqlar katalogi', brief: 'Talablarni yozib yuborish', specimen: 'Tanlangan namuna', visual: 'Qadoq dizayn ustaxonasi', controls: 'Mahsulot parametrlari' },
-};
 
 const COPY = {
   en: {
@@ -654,7 +647,6 @@ export default function Configurator() {
     logoSrc, fileName, brandText, mode, scale, x, y, rotation, showGuides, safeLock
   ]);
 
-  const studio = STUDIO[lang] || STUDIO.en;
   const productName = localLabel(pkg, lang);
   const materialName = localLabel(material, lang);
   const finishName = localLabel(finish, lang);
@@ -693,40 +685,22 @@ export default function Configurator() {
   };
 
   return (
-    <main className="cfg-page cfg-next">
+    <main className="cfg-page">
       <Seo title={text.seoTitle} description={text.seoDesc} lang={lang} />
 
       <section className="cfg-hero">
         <div className="wrap">
-          <div className="cfg-intro">
-            <p className="cfg-technical">{text.kicker}</p>
-            <h1 className="display">{text.title} <span>{text.accent}</span></h1>
-            <p className="lead">{text.sub}</p>
-            <div className="cfg-hero-links">
-              <a href="#packaging-workspace" onClick={event => {
-                event.preventDefault();
-                document.getElementById('packaging-workspace')?.focus({ preventScroll: true });
-                document.getElementById('packaging-workspace')?.scrollIntoView({ block: 'start' });
-              }}>{studio.visual}</a>
-              <Link to={to('products')}>{studio.catalogue}</Link>
-            </div>
-          </div>
-          <div className="cfg-hero-specimen">
-            <div className="cfg-specimen-art" aria-hidden="true"><svg viewBox="0 0 260 200" fill="none">
-              <path d="M36 28H224M36 169H224M57 12V187M203 12V187M132 10V190" stroke="currentColor" opacity=".33" strokeDasharray="3 6"/>
-              <path d="M75 53L91 145C94 158 103 163 130 163C157 163 166 158 169 145L185 53M75 53C75 43 99 36 130 36C161 36 185 43 185 53C185 63 161 70 130 70C99 70 75 63 75 53ZM83 99C102 111 161 111 177 99M91 144C114 152 147 152 169 144" stroke="currentColor" strokeWidth="1.6"/>
-              <path d="M57 30L63 26M57 30L63 34M203 30L197 26M203 30L197 34M222 53L218 59M222 53L226 59M222 163L218 157M222 163L226 157" stroke="currentColor"/>
-              <circle cx="132" cy="100" r="21" stroke="currentColor" opacity=".5"/>
-              <path d="M132 91V109M123 100H141" stroke="currentColor"/>
-            </svg></div>
-            <div className="cfg-hero-stat">
-              <strong>{PACKAGES.length}</strong><span>{text.options}</span>
-            </div>
+          <p className="kicker">{text.kicker}</p>
+          <h1 className="display">{text.title} <span className="wine">{text.accent}</span></h1>
+          <p className="lead">{text.sub}</p>
+          <div className="cfg-hero-stat">
+            <strong>{PACKAGES.length}</strong>
+            <span>{text.options}</span>
           </div>
         </div>
       </section>
 
-      <section id="packaging-workspace" tabIndex={-1} aria-label={studio.visual} className="cfg-section">
+      <section className="cfg-section">
         <div className="wrap">
           <div className="cfg-shell">
             <div className="cfg-settings-menu" ref={settingsMenuRef}
@@ -755,7 +729,6 @@ export default function Configurator() {
                 type="button"
                 key={group.id}
                 className={groupId === group.id ? 'active' : ''}
-                aria-pressed={groupId === group.id}
                 onClick={() => setGroupId(group.id)}
               >
                 {localLabel(group, lang)}
@@ -764,7 +737,6 @@ export default function Configurator() {
             ))}
           </div>
             <aside className="cfg-controls" aria-label={text.settingsMenu}>
-              <p className="cfg-rail-title full">{studio.controls}</p>
               <div className="cfg-control-group full">
                 <label>{text.packageType}</label>
                 <div className="cfg-product-grid">
@@ -773,7 +745,6 @@ export default function Configurator() {
                       type="button"
                       key={item.id}
                       className={item.id === packageId ? 'active' : ''}
-                      aria-pressed={item.id === packageId}
                       onClick={() => setPackageId(item.id)}
                     >
                       <span>{localLabel(item, lang)}</span>
@@ -896,7 +867,7 @@ export default function Configurator() {
                 <label>{text.printMode}</label>
                 <div className="cfg-segment">
                   {['front', 'wrap', 'full'].map(item => (
-                    <button type="button" key={item} className={mode === item ? 'active' : ''} aria-pressed={mode === item} onClick={() => setMode(item)}>
+                    <button type="button" key={item} className={mode === item ? 'active' : ''} onClick={() => setMode(item)}>
                       {text[item]}
                     </button>
                   ))}
@@ -968,13 +939,12 @@ export default function Configurator() {
                   </select>
                 </label>
               <div className="cfg-view-tabs">
-                <button type="button" className={view === '3d' ? 'active' : ''} aria-pressed={view === '3d'} onClick={() => setView('3d')}>{text.view3d}</button>
-                <button type="button" className={view === 'flat' ? 'active' : ''} aria-pressed={view === 'flat'} onClick={() => setView('flat')}>{text.flatView}</button>
+                <button type="button" className={view === '3d' ? 'active' : ''} onClick={() => setView('3d')}>{text.view3d}</button>
+                <button type="button" className={view === 'flat' ? 'active' : ''} onClick={() => setView('flat')}>{text.flatView}</button>
               </div>
               </div>
 
               <div className="cfg-preview-card">
-                <div className="cfg-stage-label"><span>{studio.specimen}</span><strong>{productName}</strong></div>
                 <div className="cfg-preview-meta">
                   <OptionLabel title={text.selected} value={productName} />
                   <OptionLabel title={text.material} value={materialName} />
@@ -995,10 +965,9 @@ export default function Configurator() {
                   <small>{text.moq}</small>
                 </div>
                 <Link to={to('') + '#inquiry'} className="btn wine" onClick={saveForQuote}>
-                  {saved ? text.copied : text.quote}
+                  {saved ? text.copied : text.quote} <span className="arr">→</span>
                 </Link>
               </div>
-              <Link className="cfg-text-brief" to={to('start') + '?service=packaging'}>{studio.brief}</Link>
             </div>
           </div>
         </div>
