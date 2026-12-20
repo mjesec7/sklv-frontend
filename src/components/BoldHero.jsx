@@ -42,7 +42,6 @@ const copy = {
   }
 };
 
-const Arrow = () => <span aria-hidden="true">↗</span>;
 
 function DigitalArt() {
   return <div className="studio-screen" aria-hidden="true">
@@ -62,7 +61,7 @@ export function StudioWhy({ lang }) {
     <div className="wrap studio-why-inner">
       <p className="studio-why-mark" aria-hidden="true">S<span>.</span></p>
       <div><h2 id="studio-why-heading">{c.why}</h2><p>{c.whyText}</p></div>
-      <Link to={to('work')}>{c.work} <Arrow /></Link>
+      <Link to={to('work')}>{c.work} </Link>
     </div>
   </section>;
 }
@@ -79,16 +78,16 @@ export default function BoldHero({ lang }) {
         </div>
         <div className="studio-intro">
           <h1 id="studio-headline">{c.line1}<br /><em>{c.line2}</em></h1>
-          <div className="studio-intro-side"><p>{c.intro}</p><Link to={to('work')}>{c.work} <Arrow /></Link></div>
+          <div className="studio-intro-side"><p>{c.intro}</p><Link to={to('work')}>{c.work} </Link></div>
         </div>
         <div className="studio-offers">
           <article className="studio-offer studio-pack">
-            <div className="studio-pack-image" aria-hidden="true"><img src="/assets/service-packaging.webp" alt="" width="1122" height="1402" fetchPriority="high" /></div>
+            <div className="studio-pack-image" aria-hidden="true"><img src="/assets/service-packaging.webp" alt="" width="1122" height="1402" fetchpriority="high" /></div>
             <div className="studio-offer-content">
               <p className="studio-offer-tag">{c.packTag}</p>
               <h2>{c.pack}</h2>
               <p>{c.packText}</p>
-              <Link className="studio-offer-link" to={briefPath(to, 'packaging')}>{c.packCta} <Arrow /></Link>
+              <Link className="studio-offer-link" to={briefPath(to, 'packaging')}>{c.packCta} </Link>
             </div>
           </article>
           <article className="studio-offer studio-digital">
@@ -97,7 +96,7 @@ export default function BoldHero({ lang }) {
               <p className="studio-offer-tag">{c.webTag}</p>
               <h2>{c.web}</h2>
               <p>{c.webText}</p>
-              <Link className="studio-offer-link" to={briefPath(to, 'digital')}>{c.webCta} <Arrow /></Link>
+              <Link className="studio-offer-link" to={briefPath(to, 'digital')}>{c.webCta} </Link>
             </div>
           </article>
         </div>
