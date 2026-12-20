@@ -76,8 +76,8 @@ export default function ProjectBrief() {
           <form className="brief-builder" onSubmit={choose}>
             <h2>{digital ? c.digitalTitle : c.packTitle}</h2>
             <label>
-              <span>{c.type} <b aria-hidden="true">*</b></span>
-              <select value={draft.type || ''} onChange={e => update('type', e.target.value)} required>
+              <span id="brief-type-label">{c.type} <b aria-hidden="true">*</b></span>
+              <select aria-labelledby="brief-type-label" value={draft.type || ''} onChange={e => update('type', e.target.value)} required>
                 <option value="">—</option>
                 {indexes(digital ? c.digitalTypes : c.packTypes)}
               </select>
@@ -99,8 +99,8 @@ export default function ProjectBrief() {
               {field('budget', c.budget, '', 100)}
             </> : <>
               <label>
-                <span>{c.material}</span>
-                <select value={draft.material || ''} onChange={e => update('material', e.target.value)}>
+                <span id="brief-material-label">{c.material}</span>
+                <select aria-labelledby="brief-material-label" value={draft.material || ''} onChange={e => update('material', e.target.value)}>
                   <option value="">—</option>
                   {indexes(c.materials)}
                 </select>
