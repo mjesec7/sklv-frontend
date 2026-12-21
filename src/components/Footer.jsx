@@ -5,7 +5,7 @@ import { trackContactClick } from '../lib/analytics.js';
 import { useSiteData } from '../lib/site-data.jsx';
 
 export default function Footer() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const to = useLocalizedPath();
   const { content } = useSiteData();
   const year = new Date().getFullYear();
@@ -21,6 +21,9 @@ export default function Footer() {
             <Link to={to('products')}>{t('nav_products')}</Link>
             <Link to={to('work')}>{t('nav_work')}</Link>
             <Link to={to('pricing')}>{t('pricing_nav')}</Link>
+            <a href={`/digital/client/?lang=${lang}`}>
+              {{ en: 'Client portal demo', ru: 'Демо кабинета клиента', uz: 'Mijoz kabineti demosini ko‘rish' }[lang] || 'Client portal demo'}
+            </a>
             {/* Web/tech lives here rather than competing with packaging above. */}
             <Link to={to('services/web')}>{t('svc_web_title')}</Link>
             <a href={contact.phoneHref} onClick={() => trackContactClick('phone')}>{contact.phone}</a>
